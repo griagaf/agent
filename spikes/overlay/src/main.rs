@@ -17,7 +17,10 @@ fn main() -> ExitCode {
     };
 
     match tauri::Builder::default()
-        .setup(move |app| show_overlay(app, ignore_cursor))
+        .setup(move |app| {
+            start_exit_timer(app)?;
+            show_overlay(app, ignore_cursor)
+        })
         .run(tauri::generate_context!())
     {
         Ok(()) => ExitCode::SUCCESS,
@@ -28,7 +31,16 @@ fn main() -> ExitCode {
     }
 }
 
-fn show_overlay(app: &mut App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
+fn start_exit_timer(app: &App) -> io::Result<()> {
+    let handle = app.handle().clone();
+    thread::Builder::new().spawn(move || {
+        thread::sleep(DISPLAY_TIME);
+        handle.exit(0);
+    })?;
+    Ok(())
+}
+
+fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
     let monitor = app
         .primary_monitor()?
         .ok_or_else(|| io::Error::other("основной монитор недоступен"))?;
@@ -49,11 +61,6 @@ fn show_overlay(app: &mut App, ignore_cursor: bool) -> Result<(), Box<dyn Error>
     window.set_size(*monitor.size())?;
     window.set_ignore_cursor_events(ignore_cursor)?;
 
-    let handle = app.handle().clone();
-    thread::Builder::new().spawn(move || {
-        thread::sleep(DISPLAY_TIME);
-        handle.exit(0);
-    })?;
     window.show()?;
     Ok(())
 }
