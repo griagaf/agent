@@ -1,25 +1,42 @@
-//! Проба прозрачного окна поверх рабочего стола.
+//! Проба прозрачного оверлея и карточки подсказки.
+
+#[cfg(windows)]
+mod card;
 
 use std::{env, error::Error, io, process::ExitCode, thread, time::Duration};
 use tauri::{App, WebviewUrl, WebviewWindowBuilder};
 
 const DISPLAY_TIME: Duration = Duration::from_secs(120);
 
+enum Mode {
+    Overlay,
+    Block,
+    Card,
+}
+
 fn main() -> ExitCode {
     let mut args = env::args_os().skip(1);
-    let ignore_cursor = match args.next() {
-        None => true,
-        Some(flag) if flag == "--block" && args.next().is_none() => false,
+    let mode = match (args.next(), args.next()) {
+        (None, None) => Mode::Overlay,
+        (Some(flag), None) if flag == "--block" => Mode::Block,
+        (Some(flag), None) if flag == "--card" => Mode::Card,
         _ => {
-            eprintln!("Использование: overlay-spike [--block]");
+            eprintln!("Использование: overlay-spike [--block | --card]");
             return ExitCode::FAILURE;
         }
     };
+    if cfg!(not(windows)) && matches!(mode, Mode::Card) {
+        eprintln!("Режим --card поддерживается только на Windows");
+        return ExitCode::FAILURE;
+    }
 
     match tauri::Builder::default()
         .setup(move |app| {
-            start_exit_timer(app)?;
-            show_overlay(app, ignore_cursor)
+            if let Err(error) = show_windows(app, mode) {
+                eprintln!("Не удалось открыть окна пробы: {error}");
+                app.handle().exit(1);
+            }
+            Ok(())
         })
         .run(tauri::generate_context!())
     {
@@ -29,6 +46,16 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn show_windows(app: &App, mode: Mode) -> Result<(), Box<dyn Error>> {
+    start_exit_timer(app)?;
+    show_overlay(app, !matches!(mode, Mode::Block))?;
+    #[cfg(windows)]
+    if matches!(mode, Mode::Card) {
+        card::show(app)?;
+    }
+    Ok(())
 }
 
 fn start_exit_timer(app: &App) -> io::Result<()> {
