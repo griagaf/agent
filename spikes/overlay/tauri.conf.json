@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Overlay Spike",
+  "identifier": "com.grigo.agent.overlay-spike",
+  "build": {
+    "frontendDist": "web"
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'none'; style-src 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "icon": [
+      "../../app/src-tauri/icons/icon.ico",
+      "../../app/src-tauri/icons/icon.png"
+    ]
+  }
+}
