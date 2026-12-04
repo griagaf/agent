@@ -3,8 +3,29 @@
   <head>
     <meta charset="utf-8">
     <title>Проба прозрачного окна</title>
+    <style>
+      html, body {
+        margin: 0;
+        background: transparent;
+        overflow: hidden;
+      }
+
+      body {
+        display: grid;
+        height: 100vh;
+        place-items: center;
+      }
+
+      .target {
+        box-sizing: border-box;
+        width: min(440px, 85vw);
+        height: min(240px, 55vh);
+        border: 4px solid #00e5ff;
+        background: rgb(0 229 255 / 14%);
+      }
+    </style>
   </head>
   <body>
-    <p>Проба прозрачного окна</p>
+    <div class="target"></div>
   </body>
 </html>
