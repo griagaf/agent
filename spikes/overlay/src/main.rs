@@ -1,23 +1,43 @@
-//! Проба прозрачного окна поверх рабочего стола.
+//! Проба прозрачного оверлея и карточки подсказки.
+
+#[cfg(windows)]
+mod card;
 
 use std::{env, error::Error, io, process::ExitCode, thread, time::Duration};
 use tauri::{App, WebviewUrl, WebviewWindowBuilder};
 
 const DISPLAY_TIME: Duration = Duration::from_secs(120);
 
+enum Mode {
+    Overlay,
+    Block,
+    Card,
+}
+
 fn main() -> ExitCode {
     let mut args = env::args_os().skip(1);
-    let ignore_cursor = match args.next() {
-        None => true,
-        Some(flag) if flag == "--block" && args.next().is_none() => false,
+    let mode = match (args.next(), args.next()) {
+        (None, None) => Mode::Overlay,
+        (Some(flag), None) if flag == "--block" => Mode::Block,
+        (Some(flag), None) if flag == "--card" => Mode::Card,
         _ => {
-            eprintln!("Использование: overlay-spike [--block]");
+            eprintln!("Использование: overlay-spike [--block | --card]");
             return ExitCode::FAILURE;
         }
     };
+    if cfg!(not(windows)) && matches!(mode, Mode::Card) {
+        eprintln!("Режим --card поддерживается только на Windows");
+        return ExitCode::FAILURE;
+    }
 
     match tauri::Builder::default()
-        .setup(move |app| show_overlay(app, ignore_cursor))
+        .setup(move |app| {
+            if let Err(error) = show_windows(app, mode) {
+                eprintln!("Не удалось открыть окна пробы: {error}");
+                app.handle().exit(1);
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
     {
         Ok(()) => ExitCode::SUCCESS,
@@ -28,7 +48,26 @@ fn main() -> ExitCode {
     }
 }
 
-fn show_overlay(app: &mut App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
+fn show_windows(app: &App, mode: Mode) -> Result<(), Box<dyn Error>> {
+    start_exit_timer(app)?;
+    show_overlay(app, !matches!(mode, Mode::Block))?;
+    #[cfg(windows)]
+    if matches!(mode, Mode::Card) {
+        card::show(app)?;
+    }
+    Ok(())
+}
+
+fn start_exit_timer(app: &App) -> io::Result<()> {
+    let handle = app.handle().clone();
+    thread::Builder::new().spawn(move || {
+        thread::sleep(DISPLAY_TIME);
+        handle.exit(0);
+    })?;
+    Ok(())
+}
+
+fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
     let monitor = app
         .primary_monitor()?
         .ok_or_else(|| io::Error::other("основной монитор недоступен"))?;
@@ -49,11 +88,6 @@ fn show_overlay(app: &mut App, ignore_cursor: bool) -> Result<(), Box<dyn Error>
     window.set_size(*monitor.size())?;
     window.set_ignore_cursor_events(ignore_cursor)?;
 
-    let handle = app.handle().clone();
-    thread::Builder::new().spawn(move || {
-        thread::sleep(DISPLAY_TIME);
-        handle.exit(0);
-    })?;
     window.show()?;
     Ok(())
 }
