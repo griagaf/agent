@@ -51,10 +51,10 @@ cargo run --manifest-path spikes/pick/Cargo.toml -- --summarize spikes/pick/open
 
 ## GPT через AIKeysForYou
 
-Для GPT задайте `PICK_DISABLE_REASONING=1`. В этом режиме оба запроса
-используют `reasoning_effort: none` и лимит 256 выходных токенов через
-`max_completion_tokens`. Температуру выбирает сервис. Запуск из корня
-репозитория в PowerShell с ключом этого шлюза в `PICK_API_KEY`:
+Команда воспроизводит параметры повторного замера через шлюз. Утилита
+отправляет `reasoning_effort: none` и `max_completion_tokens: 256`, без
+явной настройки температуры. Значения описывают запрос к шлюзу.
+Запуск из корня репозитория в PowerShell с ключом этого шлюза в `PICK_API_KEY`:
 
 ```powershell
 $env:PICK_API_URL = 'https://api.aikeysforyou.com/v1/chat/completions'

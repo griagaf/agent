@@ -1,0 +1,5 @@
+model	trial	expected	answer	status	latency_ms	prompt_tokens	completion_tokens
+gpt-6-luna	1	1		timeout	30007		
+gpt-6.1-terra	1	1	1	correct	28870	4276	5
+gpt-6.1-terra	2	10	10	correct	27045	4278	5
+gpt-6-luna	2	10	10	correct	7689	168	5
