@@ -30,7 +30,7 @@ jobs:
 
   coverage:
     name: Покрытие Rust
-    runs-on: macos-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
@@ -45,7 +45,7 @@ jobs:
 
   frontend:
     name: Фронт
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: app
@@ -62,7 +62,7 @@ jobs:
 
   deny:
     name: Лицензии и уязвимости
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: taiki-e/install-action@v2
@@ -73,7 +73,7 @@ jobs:
   commits:
     name: Формат коммитов
     if: github.event_name == 'pull_request'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
