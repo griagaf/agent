@@ -2,6 +2,7 @@
 
 #[cfg(windows)]
 mod affinity;
+mod breathing;
 #[cfg(windows)]
 mod card;
 #[cfg(windows)]
@@ -18,19 +19,29 @@ enum Mode {
     Card,
     Monitors,
     VerifyMonitors,
+    Breathing(breathing::Mode),
 }
 
 fn main() -> ExitCode {
     let mut args = env::args_os().skip(1);
-    let mode = match (args.next(), args.next()) {
-        (None, None) => Mode::Overlay,
-        (Some(flag), None) if flag == "--block" => Mode::Block,
-        (Some(flag), None) if flag == "--card" => Mode::Card,
-        (Some(flag), None) if flag == "--monitors" => Mode::Monitors,
-        (Some(flag), None) if flag == "--verify-monitors" => Mode::VerifyMonitors,
+    let mode = match (args.next(), args.next(), args.next()) {
+        (None, None, None) => Mode::Overlay,
+        (Some(flag), None, None) if flag == "--block" => Mode::Block,
+        (Some(flag), None, None) if flag == "--card" => Mode::Card,
+        (Some(flag), None, None) if flag == "--monitors" => Mode::Monitors,
+        (Some(flag), None, None) if flag == "--verify-monitors" => Mode::VerifyMonitors,
+        (Some(flag), Some(value), None) if flag == "--breathing" => {
+            match value.to_str().and_then(breathing::Mode::parse) {
+                Some(mode) => Mode::Breathing(mode),
+                None => {
+                    eprintln!("Режим обводки: static, transform или redraw");
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
         _ => {
             eprintln!(
-                "Использование: overlay-spike [--block | --card | --monitors | --verify-monitors]"
+                "Использование: overlay-spike [--block | --card | --monitors | --verify-monitors | --breathing MODE]"
             );
             return ExitCode::FAILURE;
         }
@@ -60,6 +71,9 @@ fn main() -> ExitCode {
 
 fn show_windows(app: &App, mode: Mode) -> Result<(), Box<dyn Error>> {
     start_exit_timer(app)?;
+    if let Mode::Breathing(mode) = mode {
+        return breathing::show(app, mode);
+    }
     #[cfg(windows)]
     if matches!(mode, Mode::Monitors | Mode::VerifyMonitors) {
         return monitors::show(app, matches!(mode, Mode::VerifyMonitors));
@@ -82,10 +96,18 @@ fn start_exit_timer(app: &App) -> io::Result<()> {
 }
 
 fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
+    let window = build_overlay(app, "overlay", "index.html")?;
+    place_overlay(app, &window, ignore_cursor)
+}
+
+fn place_overlay(
+    app: &App,
+    window: &tauri::WebviewWindow,
+    ignore_cursor: bool,
+) -> Result<(), Box<dyn Error>> {
     let monitor = app
         .primary_monitor()?
         .ok_or_else(|| io::Error::other("основной монитор недоступен"))?;
-    let window = build_overlay(app, "overlay", "index.html")?;
     window.set_position(*monitor.position())?;
     window.set_size(*monitor.size())?;
     window.set_ignore_cursor_events(ignore_cursor)?;
@@ -94,6 +116,14 @@ fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
 }
 
 fn build_overlay(app: &App, label: &str, page: &str) -> tauri::Result<tauri::WebviewWindow> {
+    overlay_builder(app, label, page).build()
+}
+
+fn overlay_builder<'a>(
+    app: &'a App,
+    label: &str,
+    page: &str,
+) -> WebviewWindowBuilder<'a, tauri::Wry, App> {
     WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .title("Overlay Spike")
         .decorations(false)
@@ -105,5 +135,4 @@ fn build_overlay(app: &App, label: &str, page: &str) -> tauri::Result<tauri::Web
         .focused(false)
         .focusable(false)
         .visible(false)
-        .build()
 }
