@@ -48,3 +48,20 @@ cargo run --manifest-path spikes/pick/Cargo.toml -- --summarize spikes/pick/open
 
 Без `PICK_TRIAL_START` и `PICK_TRIAL_END` утилита выполняет все 50 сценариев
 на каждую модель за один запуск.
+
+## GPT через AIKeysForYou
+
+Для GPT задайте `PICK_DISABLE_REASONING=1`. В этом режиме оба запроса
+используют `reasoning_effort: none` и лимит 256 выходных токенов через
+`max_completion_tokens`. Температуру выбирает сервис. Запуск из корня
+репозитория в PowerShell с ключом этого шлюза в `PICK_API_KEY`:
+
+```powershell
+$env:PICK_API_URL = 'https://api.aikeysforyou.com/v1/chat/completions'
+$env:PICK_DISABLE_REASONING = '1'
+$env:PICK_INTERVAL_MS = '400'
+$env:PICK_TRIAL_START = '1'
+$env:PICK_TRIAL_END = '50'
+cargo run --manifest-path spikes/pick/Cargo.toml -- gpt-6-luna gpt-6.1-terra |
+    Set-Content -Encoding utf8 spikes/pick/gpt-aikeys.local
+```
