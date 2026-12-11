@@ -38,17 +38,24 @@ pub(super) fn pick(
     key: Option<&str>,
     model: &str,
     prompt: &str,
+    disable_reasoning: bool,
 ) -> Result<Pick, String> {
-    let request = client.post(endpoint.clone()).json(&json!({
+    let mut body = json!({
         "model": model,
         "messages": [
             {"role": "system", "content": INSTRUCTION},
             {"role": "user", "content": prompt}
         ],
-        "stream": false,
-        "temperature": 0,
-        "max_tokens": 256
-    }));
+        "stream": false
+    });
+    if disable_reasoning {
+        body["reasoning_effort"] = json!("none");
+        body["max_completion_tokens"] = json!(256);
+    } else {
+        body["temperature"] = json!(0);
+        body["max_tokens"] = json!(256);
+    }
+    let request = client.post(endpoint.clone()).json(&body);
     let request = match key {
         Some(key) => request.bearer_auth(key),
         None => request,

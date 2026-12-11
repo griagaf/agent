@@ -44,6 +44,7 @@ fn run() -> Result<(), String> {
     }
     let endpoint = endpoint()?;
     let batch = Batch::from_env()?;
+    let disable_reasoning = env::var("PICK_DISABLE_REASONING").as_deref() == Ok("1");
     let key = env::var("PICK_API_KEY").ok().filter(|key| !key.is_empty());
     let client = Client::builder()
         .redirect(Policy::none())
@@ -65,7 +66,14 @@ fn run() -> Result<(), String> {
             }
             let start = Instant::now();
             previous_start = Some(start);
-            let result = api::pick(&client, &endpoint, key.as_deref(), model, &prompt);
+            let result = api::pick(
+                &client,
+                &endpoint,
+                key.as_deref(),
+                model,
+                &prompt,
+                disable_reasoning,
+            );
             stats[index].record(
                 model,
                 trial + 1,
