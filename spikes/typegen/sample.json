@@ -1,0 +1,24 @@
+{
+  "id": 1,
+  "title": "Подтвердите выбор",
+  "actions": [
+    {
+      "kind": { "type": "press_key", "key": { "char": "Ж" } },
+      "success": {
+        "type": "all",
+        "of": [
+          { "type": "foreground_is", "app": "sample.exe" },
+          {
+            "type": "any",
+            "of": [
+              { "type": "visible", "target": { "names": ["Готово"] } },
+              { "type": "window_appeared", "title": { "contains": "Результат" } }
+            ]
+          }
+        ]
+      },
+      "card": { "title": "Нажмите Ж", "body": "Подтвердите выбор." },
+      "certainty": "exact"
+    }
+  ]
+}
