@@ -1,0 +1,19 @@
+fixture,source,ids
+explorer-files.json,windows-26300-report/explorer.json,44 49 54 45 46 47 48 50 51 52 53 55 56 57 58 67 88 90 92 99 101 102 105 1 2 3 4 5
+explorer-navigation.json,windows-26300/explorer.json,90 92 99 102 105 10 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31
+explorer-minimized.json,windows-26300-final/explorer.json,
+settings-display.json,windows-26300-report/settings.json,70 75 37 78 1 2 15 17 26 27 28 29 47 48 50 68 72 73 3 4 5 7 8 9
+settings-sidebar.json,windows-26300/settings.json,2 15 17 14 16 18 19 20 21 22 23 24 25 32 34 38 73 81 86
+settings-display-foreground.json,settings-open/settings.json,26 28 70 72 75 3 4 5 9 10 36 37 42 46 54 55 59 63 64 78
+settings-minimized.json,windows-26300-final/settings.json,
+chrome-example-document.json,windows-26300-report/chrome_example.json,
+chrome-example-toolbar.json,windows-26300/chrome_example.json,
+chrome-example-raw.json,chrome-raw/chrome_example.json,4 80 1 2 3 5 6 7 8 9 10 11 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29
+chrome-wikipedia-document.json,windows-26300-report/chrome_wikipedia.json,15 3 37 40 59 5711 5644 1 2 4 5 6 7 9 10 11 12 13 14 18 19 23
+chrome-wikipedia-toolbar.json,windows-26300/chrome_wikipedia.json,
+chrome-wikipedia-raw.json,chrome-raw/chrome_wikipedia.json,4 80 1 2 3 5 6 7 8 9 10 11 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29
+chrome-github-document.json,windows-26300-report/chrome_github.json,17 3 39 41 45 59 74 476 498 604 380 1 2 4 5 6 7 9 10 11
+chrome-github-toolbar.json,windows-26300/chrome_github.json,
+chrome-github-foreground.json,foreground-173516/chrome_github.json,17 38 39 40 41 44 45 59 88 476 498 379 380 18 19 20 22 24 26 28 30 31 33 34
+charmap-dialog.json,windows-26300-report/charmap.json,
+charmap-initial.json,windows-26300/charmap.json,
