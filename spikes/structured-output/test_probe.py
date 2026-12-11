@@ -24,10 +24,32 @@ def sse(*events):
         headers = Message()
 
     Response.headers["Content-Type"] = "text/event-stream; charset=utf-8"
-    return Response(b"".join(b"data: " + json.dumps(event).encode() + b"\n\n" for event in events))
+    return Response(b"".join(
+        b"data: " + (event if isinstance(event, bytes) else json.dumps(event).encode()) + b"\n\n"
+        for event in events
+    ))
 
 
 class ProbeTests(unittest.TestCase):
+    def test_openai_stream_accepts_recursive_condition(self):
+        condition = {"type": "all", "of": [
+            {"type": "visible", "name": "Settings"},
+            {"type": "any", "of": [
+                {"type": "visible", "name": "Display"},
+                {"type": "visible", "name": "Screen"},
+            ]},
+        ]}
+        plan = json.dumps({"steps": [{"title": "Open settings", "success": condition}]})
+        with patch("stream.urllib.request.build_opener") as opener:
+            opener.return_value.open.return_value = sse(
+                {"choices": [{"delta": {"content": plan[:-2]}}]},
+                {"choices": [{"delta": {"content": plan[-2:]}, "finish_reason": "stop"}]},
+                b"[DONE]",
+            )
+            result = measure(None, (EXPECTED,), flat=False)
+        self.assertTrue(result["accepted"])
+        self.assertIsNotNone(result["first_step_ms"])
+
     def test_flat_condition_is_validated_as_a_tree(self):
         self.assertTrue(matches(STEP, EXPECTED, flat=True))
         bad = json.loads(json.dumps(STEP))
