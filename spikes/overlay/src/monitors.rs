@@ -4,7 +4,7 @@ use tauri::{
     App, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
-use crate::build_overlay;
+use crate::{affinity, build_overlay, card};
 
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 340;
@@ -14,10 +14,26 @@ pub(super) fn show(app: &App) -> Result<(), Box<dyn Error>> {
     if monitors.len() < 2 {
         return Err(io::Error::other("нужны два монитора в режиме расширения").into());
     }
+    let mut card_position = None;
+    let primary = app.primary_monitor()?;
     for (index, monitor) in monitors.iter().enumerate() {
         let target = show_target(app, monitor, index)?;
         show_outline(app, monitor, index, &target)?;
+        if primary
+            .as_ref()
+            .is_some_and(|primary| primary.position() == monitor.position())
+        {
+            let origin = target.inner_position()?;
+            card_position = Some(PhysicalPosition::new(origin.x + 24, origin.y + 24));
+        }
     }
+    let position = card_position.ok_or_else(|| io::Error::other("основной монитор недоступен"))?;
+    let card = card::build(app)?;
+    card.set_position(position)?;
+    affinity::exclude(&card)?;
+    card::show_without_activation(&card)?;
+    let origin = card.inner_position()?;
+    println!("card {} {}", origin.x + 14, origin.y + 14);
     Ok(())
 }
 
@@ -75,6 +91,19 @@ fn show_outline(
             io::Error::other("клиентская область оверлея отличается от границ монитора").into(),
         );
     }
+    affinity::exclude(&window)?;
     window.show()?;
+    println!(
+        "target {index} {} {} {} {} scale={} monitor={},{} {}x{}",
+        position.x,
+        position.y,
+        size.width,
+        size.height,
+        window.scale_factor()?,
+        origin.x,
+        origin.y,
+        monitor.size().width,
+        monitor.size().height
+    );
     Ok(window)
 }

@@ -1,6 +1,8 @@
 //! Проба прозрачного оверлея и карточки подсказки.
 
 #[cfg(windows)]
+mod affinity;
+#[cfg(windows)]
 mod card;
 #[cfg(windows)]
 mod monitors;
