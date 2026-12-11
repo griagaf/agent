@@ -45,7 +45,9 @@ pub(super) fn pick(
             {"role": "system", "content": INSTRUCTION},
             {"role": "user", "content": prompt}
         ],
-        "stream": false
+        "stream": false,
+        "temperature": 0,
+        "max_tokens": 256
     }));
     let request = match key {
         Some(key) => request.bearer_auth(key),
