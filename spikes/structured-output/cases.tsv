@@ -1,0 +1,5 @@
+display	Open display settings and select the display scale.	Settings	Display	Screen	Scale
+download	Open the browser downloads page and select the downloaded report.	Browser	Downloads	Download history	Report.pdf
+mail	Open a new email and focus the subject field.	Mail	New message	Compose	Subject
+export	Open the export dialog and choose PDF.	Editor	Export	Save as	PDF
+search	Open repository search and focus the search field.	Repository	Search	Find	Search field
