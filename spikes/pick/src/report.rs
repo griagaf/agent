@@ -1,5 +1,8 @@
 use crate::api::Pick;
 
+pub(super) const HEADER: &str =
+    "model\ttrial\texpected\tanswer\tstatus\tlatency_ms\tprompt_tokens\tcompletion_tokens";
+
 #[derive(Default)]
 pub(super) struct Stats {
     times: Vec<u128>,
@@ -19,6 +22,7 @@ impl Stats {
         expected: usize,
         millis: u128,
         result: Result<Pick, String>,
+        print: bool,
     ) {
         self.times.push(millis);
         let (answer, input, output, status) = match result {
@@ -58,7 +62,11 @@ impl Stats {
                 (String::new(), String::new(), String::new(), error)
             }
         };
-        println!("{model}\t{trial}\t{expected}\t{answer}\t{status}\t{millis}\t{input}\t{output}");
+        if print {
+            println!(
+                "{model}\t{trial}\t{expected}\t{answer}\t{status}\t{millis}\t{input}\t{output}"
+            );
+        }
     }
 
     pub(super) fn summarize(&mut self, model: &str) -> Option<(usize, u128, u128)> {

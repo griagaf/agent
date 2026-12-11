@@ -1,6 +1,7 @@
 mod api;
 mod batch;
 mod cases;
+mod replay;
 mod report;
 
 use std::{
@@ -27,6 +28,12 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), String> {
     let models: Vec<_> = env::args().skip(1).collect();
+    if models
+        .first()
+        .is_some_and(|argument| argument == "--summarize")
+    {
+        return replay::summarize(&models[1..]);
+    }
     if !(2..=3).contains(&models.len())
         || models.iter().collect::<HashSet<_>>().len() != models.len()
         || models
@@ -45,9 +52,7 @@ fn run() -> Result<(), String> {
         .map_err(|_| "Не удалось создать HTTP-клиент.")?;
 
     let mut stats: Vec<_> = models.iter().map(|_| report::Stats::default()).collect();
-    println!(
-        "model\ttrial\texpected\tanswer\tstatus\tlatency_ms\tprompt_tokens\tcompletion_tokens"
-    );
+    println!("{}", report::HEADER);
     let complete = batch.trials.len() == TRIALS;
     let mut previous_start: Option<Instant> = None;
     for trial in batch.trials {
@@ -67,6 +72,7 @@ fn run() -> Result<(), String> {
                 expected,
                 start.elapsed().as_millis(),
                 result,
+                true,
             );
         }
     }
