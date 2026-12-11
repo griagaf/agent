@@ -59,7 +59,8 @@ cargo run --manifest-path spikes/pick/Cargo.toml -- --summarize spikes/pick/open
 ```powershell
 $env:PICK_API_URL = 'https://api.aikeysforyou.com/v1/chat/completions'
 $env:PICK_DISABLE_REASONING = '1'
-$env:PICK_INTERVAL_MS = '400'
+$env:PICK_INTERVAL_MS = '4000'
+$env:PICK_TIMEOUT_SECS = '60'
 $env:PICK_TRIAL_START = '1'
 $env:PICK_TRIAL_END = '50'
 cargo run --manifest-path spikes/pick/Cargo.toml -- gpt-6-luna gpt-6.1-terra |
