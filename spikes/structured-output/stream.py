@@ -7,6 +7,11 @@ import urllib.request
 from schema import matches
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def events(response, started):
     data = []
     for line in response:
@@ -30,7 +35,8 @@ def measure(request, expected, flat):
               "stop": None, "accepted": False, "error": None}
     content = ""
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        opener = urllib.request.build_opener(NoRedirect())
+        with opener.open(request, timeout=30) as response:
             result["http"] = response.status
             if response.headers.get_content_type() != "text/event-stream":
                 result["error"] = "not_sse"
