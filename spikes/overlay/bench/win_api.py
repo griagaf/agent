@@ -27,6 +27,7 @@ create_process = bind(
 assign_process = bind("AssignProcessToJobObject", w.BOOL, w.HANDLE, w.HANDLE)
 resume_thread = bind("ResumeThread", w.DWORD, w.HANDLE)
 terminate_process = bind("TerminateProcess", w.BOOL, w.HANDLE, w.UINT)
+terminate_job = bind("TerminateJobObject", w.BOOL, w.HANDLE, w.UINT)
 wait = bind("WaitForSingleObject", w.DWORD, w.HANDLE, w.DWORD)
 open_process = bind("OpenProcess", w.HANDLE, w.DWORD, w.BOOL, w.DWORD)
 memory_info = bind("K32GetProcessMemoryInfo", w.BOOL, w.HANDLE, pointer, w.DWORD)

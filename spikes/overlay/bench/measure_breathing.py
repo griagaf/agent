@@ -79,10 +79,14 @@ def main():
                 print(json.dumps(row), flush=True)
     finally:
         if directory.resolve() == directory and directory.parent == parent:
-            try:
-                shutil.rmtree(directory)
-            except OSError as error:
-                print(f"Could not remove temporary profile directory {directory}: {error}", file=sys.stderr)
+            for attempt in range(5):
+                try:
+                    shutil.rmtree(directory)
+                    break
+                except OSError as error:
+                    if attempt == 4:
+                        print(f"Could not remove temporary profiles: {error}", file=sys.stderr)
+                    time.sleep(0.2)
 
 
 if __name__ == "__main__":

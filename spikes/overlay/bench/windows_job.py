@@ -1,5 +1,6 @@
 import ctypes as c
 import subprocess
+import time
 
 import win_api as win
 from win_types import Accounting, ExtendedLimits, MemoryCounters, ProcessIds, ProcessInfo, StartupInfo
@@ -82,7 +83,13 @@ class Job:
         return self.read(JOB_EXTENDED_LIMITS, ExtendedLimits).peak_job_memory
 
     def close(self):
-        win.close_handle(self.handle)
-        if self.process:
-            win.wait(self.process, 5000)
-            win.close_handle(self.process)
+        try:
+            if self.process and win.terminate_job(self.handle, 0):
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline and self.read(JOB_ACCOUNTING, Accounting).active_processes:
+                    time.sleep(0.05)
+        finally:
+            win.close_handle(self.handle)
+            if self.process:
+                win.wait(self.process, 5000)
+                win.close_handle(self.process)
