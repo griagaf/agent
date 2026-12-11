@@ -1,0 +1,10 @@
+{
+  "epoch": 0,
+  "windows": [
+    {"title": "Окно 1", "app": "ApplicationFrameHost.exe", "rect": {"x": -32000, "y": -32000, "w": 199, "h": 34}, "monitor": 1, "foreground": false, "unreadable": false}
+  ],
+  "elements": [
+
+  ],
+  "quality": "empty"
+}
