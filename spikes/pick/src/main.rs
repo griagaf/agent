@@ -4,13 +4,7 @@ mod cases;
 mod replay;
 mod report;
 
-use std::{
-    collections::HashSet,
-    env,
-    process::ExitCode,
-    thread,
-    time::{Duration, Instant},
-};
+use std::{collections::HashSet, env, process::ExitCode, thread, time::Instant};
 
 use reqwest::{Url, blocking::Client, redirect::Policy};
 
@@ -48,7 +42,7 @@ fn run() -> Result<(), String> {
     let key = env::var("PICK_API_KEY").ok().filter(|key| !key.is_empty());
     let client = Client::builder()
         .redirect(Policy::none())
-        .timeout(Duration::from_secs(30))
+        .timeout(batch.timeout)
         .build()
         .map_err(|_| "Не удалось создать HTTP-клиент.")?;
 

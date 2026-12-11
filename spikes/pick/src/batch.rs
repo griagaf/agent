@@ -5,6 +5,7 @@ pub(super) const TRIALS: usize = 50;
 pub(super) struct Batch {
     pub(super) trials: Range<usize>,
     pub(super) interval: Duration,
+    pub(super) timeout: Duration,
 }
 
 impl Batch {
@@ -17,9 +18,14 @@ impl Batch {
             ));
         }
         let millis = number("PICK_INTERVAL_MS", 0)?;
+        let seconds = number("PICK_TIMEOUT_SECS", 30)?;
+        if seconds == 0 {
+            return Err("PICK_TIMEOUT_SECS должен быть больше нуля.".into());
+        }
         Ok(Self {
             trials: start - 1..end,
             interval: Duration::from_millis(millis as u64),
+            timeout: Duration::from_secs(seconds as u64),
         })
     }
 }
