@@ -26,7 +26,7 @@ OpenAI-совместимого сервиса. В [наборе](cases.tsv) д�
 ```powershell
 $env:PICK_API_URL = 'https://openrouter.ai/api/v1/chat/completions'
 $env:PICK_INTERVAL_MS = '3200'
-$pickModels = 'google/gemma-4-26b-a4b-it:free', 'liquid/lfm-3-1.7b:free'
+$pickModels = 'nvidia/nemotron-3.5-lightning:free', 'meta/muse-ember-1.1:free'
 $env:PICK_TRIAL_START = '1'
 $env:PICK_TRIAL_END = '25'
 cargo run --manifest-path spikes/pick/Cargo.toml -- @pickModels |
