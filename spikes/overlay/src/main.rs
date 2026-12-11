@@ -2,6 +2,8 @@
 
 #[cfg(windows)]
 mod card;
+#[cfg(windows)]
+mod monitors;
 
 use std::{env, error::Error, io, process::ExitCode, thread, time::Duration};
 use tauri::{App, WebviewUrl, WebviewWindowBuilder};
@@ -12,6 +14,7 @@ enum Mode {
     Overlay,
     Block,
     Card,
+    Monitors,
 }
 
 fn main() -> ExitCode {
@@ -20,13 +23,14 @@ fn main() -> ExitCode {
         (None, None) => Mode::Overlay,
         (Some(flag), None) if flag == "--block" => Mode::Block,
         (Some(flag), None) if flag == "--card" => Mode::Card,
+        (Some(flag), None) if flag == "--monitors" => Mode::Monitors,
         _ => {
-            eprintln!("Использование: overlay-spike [--block | --card]");
+            eprintln!("Использование: overlay-spike [--block | --card | --monitors]");
             return ExitCode::FAILURE;
         }
     };
-    if cfg!(not(windows)) && matches!(mode, Mode::Card) {
-        eprintln!("Режим --card поддерживается только на Windows");
+    if cfg!(not(windows)) && matches!(mode, Mode::Card | Mode::Monitors) {
+        eprintln!("Этот режим пробы поддерживается только на Windows");
         return ExitCode::FAILURE;
     }
 
@@ -50,6 +54,10 @@ fn main() -> ExitCode {
 
 fn show_windows(app: &App, mode: Mode) -> Result<(), Box<dyn Error>> {
     start_exit_timer(app)?;
+    #[cfg(windows)]
+    if matches!(mode, Mode::Monitors) {
+        return monitors::show(app);
+    }
     show_overlay(app, !matches!(mode, Mode::Block))?;
     #[cfg(windows)]
     if matches!(mode, Mode::Card) {
