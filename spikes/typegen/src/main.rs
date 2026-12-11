@@ -18,13 +18,12 @@ enum View {
 #[specta::specta]
 fn current_view(step_id: Option<StepId>) -> View {
     match step_id {
-        Some(id) => View::Step {
-            step: PlanStep {
-                id,
-                title: "Пример".into(),
-                actions: Vec::new(),
-            },
-        },
+        Some(id) => {
+            let mut step: PlanStep = serde_json::from_str(include_str!("../sample.json"))
+                .expect("step fixture matches the core contract");
+            step.id = id;
+            View::Step { step }
+        }
         None => View::Idle,
     }
 }
@@ -39,5 +38,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         )?;
     let config = Config::new().with_out_dir(output.join("ts-rs"));
     View::export_all(&config)?;
+    let view = serde_json::to_string_pretty(&current_view(Some(StepId(1))))?;
+    fs::write(
+        output.join("sample.ts"),
+        format!(
+            "import type {{ commands }} from './specta';\n\
+             import type {{ View }} from './ts-rs/View';\n\
+             export const sample = {view} satisfies Awaited<ReturnType<typeof commands.currentView>> & View;\n"
+        ),
+    )?;
     Ok(())
 }
