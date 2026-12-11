@@ -1,0 +1,19 @@
+[package]
+name = "typegen-spike"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+specta = { version = "=2.0.0-rc.28", features = ["derive"] }
+specta-typescript = "=0.0.15"
+tauri = { version = "=2.12.4", default-features = false, features = ["test"] }
+tauri-specta = { version = "=2.0.0-rc.29", features = ["typescript"] }
+ts-rs = "=12.0.1"
+
+[build-dependencies]
+quote = "1"
+syn = { version = "2", features = ["full"] }
