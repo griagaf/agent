@@ -24,9 +24,9 @@ impl Stats {
         result: Result<Pick, String>,
         print: bool,
     ) {
-        self.times.push(millis);
         let (answer, input, output, status) = match result {
             Ok(pick) => {
+                self.times.push(millis);
                 let status = match pick.answer {
                     Some(answer) if answer == expected => {
                         self.correct += 1;
@@ -69,26 +69,37 @@ impl Stats {
         }
     }
 
-    pub(super) fn summarize(&mut self, model: &str) -> Option<(usize, u128, u128)> {
+    pub(super) fn summarize(&mut self, model: &str) -> (usize, u128, u128) {
         self.times.sort_unstable();
-        let count = self.times.len();
-        let p50 = self.times[(count * 50).div_ceil(100) - 1];
-        let p95 = self.times[(count * 95).div_ceil(100) - 1];
+        let count = self.times.len() + self.errors;
+        let percentile = |p: usize| {
+            let rank = (self.times.len() * p).div_ceil(100);
+            rank.checked_sub(1).map(|index| self.times[index])
+        };
+        let display =
+            |value: Option<u128>| value.map_or_else(|| "—".to_owned(), |ms| format!("{ms} мс"));
+        let p95 = percentile(95);
         let total = self.input + self.output;
         eprintln!(
-            "{model}: верно {}/{count} ({:.1}%), числовых ответов {}, ошибок API {}; p50 {p50} мс, p95 {p95} мс; токены вход {}/выход {} (данные по {}/{count})",
+            "{model}: верно {}/{count} ({:.1}%), числовых ответов {}, ошибок API {}; p50 {}, p95 {}; токены вход {}/выход {} (данные по {}/{count})",
             self.correct,
             100.0 * self.correct as f64 / count as f64,
             self.valid,
             self.errors,
+            display(percentile(50)),
+            display(p95),
             self.input,
             self.output,
             self.usage_count
         );
-        (self.errors == 0 && self.usage_count == count).then_some((
+        (
             count - self.correct,
-            p95,
-            total,
-        ))
+            p95.unwrap_or(u128::MAX),
+            if self.usage_count == count {
+                total
+            } else {
+                u128::MAX
+            },
+        )
     }
 }

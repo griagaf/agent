@@ -84,15 +84,11 @@ fn run() -> Result<(), String> {
 }
 
 fn choose_model(models: &[String], stats: &mut [report::Stats]) -> Result<(), String> {
-    let scores: Vec<_> = stats
+    let mut scores: Vec<_> = stats
         .iter_mut()
         .zip(models)
-        .map(|(stats, model)| stats.summarize(model).map(|score| (score, model)))
+        .map(|(stats, model)| (stats.summarize(model), model))
         .collect();
-    let scores: Option<Vec<_>> = scores.into_iter().collect();
-    let Some(mut scores) = scores else {
-        return Err("Выбор модели требует полных замеров по всем моделям.".into());
-    };
     scores.sort_unstable();
     let ((misses, _, _), winner) = scores[0];
     if misses == TRIALS || scores[0].0 == scores[1].0 {
