@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tauri-apps/api": "2.12.0"
+  }
+}

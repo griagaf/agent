@@ -1,0 +1,10 @@
+{
+  "extends": "../../app/tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "vue": ["../../app/node_modules/vue"]
+    }
+  },
+  "include": ["*.ts", "*.vue", "generated/**/*.ts"],
+  "references": []
+}
