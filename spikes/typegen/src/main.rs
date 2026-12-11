@@ -27,15 +27,17 @@ fn current_view(step_id: Option<StepId>) -> View {
         None => View::Idle,
     }
 }
+fn commands() -> tauri_specta::Builder<MockRuntime> {
+    tauri_specta::Builder::new().commands(tauri_specta::collect_commands![current_view])
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let output = Path::new(env!("CARGO_MANIFEST_DIR")).join("generated");
     fs::create_dir_all(&output)?;
-    tauri_specta::Builder::<MockRuntime>::new()
-        .commands(tauri_specta::collect_commands![current_view])
-        .export(
-            specta_typescript::Typescript::default(),
-            output.join("specta.ts"),
-        )?;
+    commands().export(
+        specta_typescript::Typescript::default(),
+        output.join("specta.ts"),
+    )?;
     let config = Config::new().with_out_dir(output.join("ts-rs"));
     View::export_all(&config)?;
     let view = serde_json::to_string_pretty(&current_view(Some(StepId(1))))?;
@@ -48,4 +50,50 @@ fn main() -> Result<(), Box<dyn Error>> {
         ),
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use tauri::ipc::{CallbackFn, InvokeBody};
+    use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
+    use tauri::webview::InvokeRequest;
+
+    #[test]
+    fn command_accepts_the_argument_used_by_both_clients() {
+        let app = mock_builder()
+            .invoke_handler(commands().invoke_handler())
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        let window = tauri::WebviewWindowBuilder::new(&app, "test", Default::default())
+            .build()
+            .unwrap();
+        let response = get_ipc_response(
+            &window,
+            InvokeRequest {
+                cmd: "current_view".into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: "http://tauri.localhost".parse().unwrap(),
+                body: InvokeBody::Json(json!({"stepId": 2})),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            response.deserialize::<View>().unwrap(),
+            current_view(Some(StepId(2)))
+        );
+    }
+
+    #[test]
+    fn serde_checks_the_character_length() {
+        assert_eq!(
+            serde_json::from_value::<plan::Key>(json!({"char": "Ж"})).unwrap(),
+            plan::Key::Char('Ж')
+        );
+        assert!(serde_json::from_value::<plan::Key>(json!({"char": "ЖЖ"})).is_err());
+    }
 }
