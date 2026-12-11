@@ -85,6 +85,9 @@ pub(super) fn summarize(paths: &[String]) -> Result<(), String> {
     }
 
     if !(2..=3).contains(&models.len()) || models.values().any(|(seen, _)| seen.contains(&false)) {
+        for (model, (_, stats)) in &mut models {
+            stats.summarize(model);
+        }
         return Err(
             "Для сводки нужны ровно 50 сценариев для каждой из двух или трёх моделей.".into(),
         );
