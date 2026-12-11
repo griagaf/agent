@@ -1,0 +1,22 @@
+[
+  {"title":"Файл «Отчёт.txt»","observation":"explorer-files","target":{"names":["Отчёт.txt"],"roles":["list_item"]},"element":44,"stage":2},
+  {"title":"Файл «Заметки» без расширения","observation":"explorer-files","target":{"names":["Заметки"],"roles":["list_item"]},"element":49,"stage":3},
+  {"title":"Кнопка «Создать»","observation":"explorer-navigation","target":{"names":["Создать"],"roles":["button"]},"element":90,"stage":2},
+  {"title":"Дополнительные параметры Проводника","observation":"explorer-navigation","target":{"names":["Дополнительные параметры"],"roles":["button"]},"element":99,"stage":2},
+  {"title":"Недоступная кнопка копирования файла","observation":"explorer-files","target":{"names":["Копировать"],"roles":["button"]},"element":92,"stage":null},
+  {"title":"Система в боковой панели","observation":"settings-sidebar","target":{"names":["Система"],"roles":["list_item"],"region":"left"},"element":15,"stage":2},
+  {"title":"Раздел «Сеть и Интернет»","observation":"settings-sidebar","target":{"names":["Сеть и Интернет"],"roles":["list_item"]},"element":17,"stage":2},
+  {"title":"Кнопка «Дисплей»","observation":"settings-display","target":{"names":["Дисплей"],"roles":["button"]},"element":28,"stage":2},
+  {"title":"Разрешение дисплея за пределами видимой области","observation":"settings-display-foreground","target":{"names":["Разрешение дисплея"],"roles":["combo_box"]},"element":75,"stage":null},
+  {"title":"Дисплей в свёрнутых Параметрах","observation":"settings-minimized","target":{"names":["Дисплей"],"roles":["button"]},"element":null,"stage":null},
+  {"title":"Кнопка «Выбрать»","observation":"charmap-initial","target":{"names":["Выбрать"],"roles":["button"]},"element":3,"stage":2},
+  {"title":"Флажок «Дополнительные параметры»","observation":"charmap-dialog","target":{"names":["Дополнительные параметры"],"roles":["check_box"]},"element":5,"stage":2},
+  {"title":"Справка Таблицы символов","observation":"charmap-dialog","target":{"names":["Справка"],"roles":["link"],"scope":{"app":"charmap.exe"}},"element":12,"stage":2},
+  {"title":"Ссылка Learn more","observation":"chrome-example-document","target":{"names":["Learn more"],"roles":["link"]},"element":20,"stage":2},
+  {"title":"Ссылка Learn more на снимке с одной панелью Chrome","observation":"chrome-example-toolbar","target":{"names":["Learn more"],"roles":["link"]},"element":null,"stage":null},
+  {"title":"Закрыть окно Chrome в правом верхнем углу","observation":"chrome-example-toolbar","target":{"names":["Закрыть"],"roles":["button"],"region":"top_right"},"element":3,"stage":3},
+  {"title":"Вкладка статьи о Rust","observation":"chrome-wikipedia-toolbar","target":{"names":["Rust (programming language)"],"roles":["tab"]},"element":16,"stage":3},
+  {"title":"Ссылка See also в оглавлении","observation":"chrome-wikipedia-document","target":{"names":["See also"],"roles":["link"]},"element":59,"stage":2},
+  {"title":"Кнопка Code в репозитории","observation":"chrome-github-document","target":{"names":["Code"],"roles":["button"]},"element":74,"stage":2},
+  {"title":"Ссылка rust без уточнения области","observation":"chrome-github-document","target":{"names":["rust"],"roles":["link"]},"element":41,"stage":null}
+]
