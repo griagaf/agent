@@ -71,7 +71,16 @@ fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
     let monitor = app
         .primary_monitor()?
         .ok_or_else(|| io::Error::other("основной монитор недоступен"))?;
-    let window = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::App("index.html".into()))
+    let window = build_overlay(app, "overlay", "index.html")?;
+    window.set_position(*monitor.position())?;
+    window.set_size(*monitor.size())?;
+    window.set_ignore_cursor_events(ignore_cursor)?;
+    window.show()?;
+    Ok(())
+}
+
+fn build_overlay(app: &App, label: &str, page: &str) -> tauri::Result<tauri::WebviewWindow> {
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .title("Overlay Spike")
         .decorations(false)
         .shadow(false)
@@ -82,12 +91,5 @@ fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
         .focused(false)
         .focusable(false)
         .visible(false)
-        .build()?;
-
-    window.set_position(*monitor.position())?;
-    window.set_size(*monitor.size())?;
-    window.set_ignore_cursor_events(ignore_cursor)?;
-
-    window.show()?;
-    Ok(())
+        .build()
 }
