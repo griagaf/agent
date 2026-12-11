@@ -1,45 +1,20 @@
 use mentor_core::observation::{Epoch, Observation};
+use uia_tree_spike::Automation;
 use windows::{
-    Win32::{
-        Foundation::HWND,
-        System::Com::{
-            CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
-            CoUninitialize,
-        },
-        UI::Accessibility::*,
-    },
+    Win32::{Foundation::HWND, UI::Accessibility::*},
     core::Result,
 };
 
 use crate::{elements, roles, window};
 
-struct Apartment;
-
-impl Apartment {
-    fn enter() -> Result<Self> {
-        // SAFETY: вызов на выделенном для пробы потоке без окон.
-        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok()? };
-        Ok(Self)
-    }
-}
-
-impl Drop for Apartment {
-    fn drop(&mut self) {
-        // SAFETY: соответствует успешной инициализации COM на этом же потоке.
-        unsafe { CoUninitialize() };
-    }
-}
-
 pub(super) fn observe(hwnd: HWND) -> std::io::Result<Observation> {
-    let _apartment = Apartment::enter()?;
-    // SAFETY: COM уже инициализирован. Объекты освобождаются до _apartment.
+    let automation = Automation::new().map_err(|error| failure("создание клиента UIA", error))?;
+    let client = automation.client();
+    // SAFETY: COM уже инициализирован. Объекты освобождаются до клиента.
     let (info, elements) = unsafe {
-        let automation: IUIAutomation =
-            CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
-                .map_err(|error| failure("создание клиента UIA", error))?;
         let info = window::info(hwnd).map_err(|error| failure("метаданные окна", error))?;
-        let cache = cache(&automation).map_err(|error| failure("запрос кеша", error))?;
-        let root = automation
+        let cache = cache(client).map_err(|error| failure("запрос кеша", error))?;
+        let root = client
             .ElementFromHandleBuildCache(hwnd, &cache)
             .map_err(|error| failure("снимок дерева UIA", error))?;
         (
