@@ -1,0 +1,14 @@
+{
+  "epoch": 0,
+  "windows": [
+    {"title": "Окно 1", "app": "explorer.exe", "rect": {"x": -32000, "y": -32000, "w": 199, "h": 34}, "monitor": 1, "foreground": false, "unreadable": false}
+  ],
+  "elements": [
+    {"id": 0, "window": 0, "parent": null, "role": "other", "rect": {"x": -31991, "y": -31991, "w": 28, "h": 28}, "enabled": true, "offscreen": false, "focused": false, "selected": false, "password": false, "toggled": null, "name": "Система", "stable_id": "id-1", "native_kind": null, "value": null},
+    {"id": 1, "window": 0, "parent": 0, "role": "menu_item", "rect": {"x": -31991, "y": -31991, "w": 28, "h": 28}, "enabled": true, "offscreen": false, "focused": false, "selected": false, "password": false, "toggled": null, "name": "Система", "stable_id": null, "native_kind": null, "value": null},
+    {"id": 2, "window": 0, "parent": null, "role": "button", "rect": {"x": -31988, "y": -31999, "w": 60, "h": 33}, "enabled": true, "offscreen": false, "focused": false, "selected": false, "password": false, "toggled": null, "name": "Элемент 1", "stable_id": null, "native_kind": null, "value": null},
+    {"id": 3, "window": 0, "parent": null, "role": "button", "rect": {"x": -31928, "y": -31999, "w": 59, "h": 33}, "enabled": true, "offscreen": false, "focused": false, "selected": false, "password": false, "toggled": null, "name": "Элемент 2", "stable_id": null, "native_kind": null, "value": null},
+    {"id": 4, "window": 0, "parent": null, "role": "button", "rect": {"x": -31869, "y": -31999, "w": 60, "h": 33}, "enabled": true, "offscreen": false, "focused": false, "selected": false, "password": false, "toggled": null, "name": "Закрыть", "stable_id": null, "native_kind": null, "value": null}
+  ],
+  "quality": "good"
+}
