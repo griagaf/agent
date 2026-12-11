@@ -9,16 +9,17 @@ use crate::{affinity, build_overlay, card};
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 340;
 
-pub(super) fn show(app: &App) -> Result<(), Box<dyn Error>> {
+pub(super) fn show(app: &App, verify: bool) -> Result<(), Box<dyn Error>> {
     let monitors = app.available_monitors()?;
     if monitors.len() < 2 {
         return Err(io::Error::other("нужны два монитора в режиме расширения").into());
     }
+    let mut windows = Vec::new();
     let mut card_position = None;
     let primary = app.primary_monitor()?;
     for (index, monitor) in monitors.iter().enumerate() {
         let target = show_target(app, monitor, index)?;
-        show_outline(app, monitor, index, &target)?;
+        windows.push(show_outline(app, monitor, index, &target, verify)?);
         if primary
             .as_ref()
             .is_some_and(|primary| primary.position() == monitor.position())
@@ -30,10 +31,16 @@ pub(super) fn show(app: &App) -> Result<(), Box<dyn Error>> {
     let position = card_position.ok_or_else(|| io::Error::other("основной монитор недоступен"))?;
     let card = card::build(app)?;
     card.set_position(position)?;
-    affinity::exclude(&card)?;
+    if !verify {
+        affinity::exclude(&card)?;
+    }
     card::show_without_activation(&card)?;
     let origin = card.inner_position()?;
     println!("card {} {}", origin.x + 14, origin.y + 14);
+    if verify {
+        windows.push(card);
+        affinity::verify(app, windows)?;
+    }
     Ok(())
 }
 
@@ -71,6 +78,7 @@ fn show_outline(
     monitor: &Monitor,
     index: usize,
     target: &WebviewWindow,
+    verify: bool,
 ) -> Result<WebviewWindow, Box<dyn Error>> {
     let origin = monitor.position();
     let position = target.inner_position()?;
@@ -91,7 +99,9 @@ fn show_outline(
             io::Error::other("клиентская область оверлея отличается от границ монитора").into(),
         );
     }
-    affinity::exclude(&window)?;
+    if !verify {
+        affinity::exclude(&window)?;
+    }
     window.show()?;
     println!(
         "target {index} {} {} {} {} scale={} monitor={},{} {}x{}",

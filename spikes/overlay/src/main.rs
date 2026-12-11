@@ -17,6 +17,7 @@ enum Mode {
     Block,
     Card,
     Monitors,
+    VerifyMonitors,
 }
 
 fn main() -> ExitCode {
@@ -26,12 +27,15 @@ fn main() -> ExitCode {
         (Some(flag), None) if flag == "--block" => Mode::Block,
         (Some(flag), None) if flag == "--card" => Mode::Card,
         (Some(flag), None) if flag == "--monitors" => Mode::Monitors,
+        (Some(flag), None) if flag == "--verify-monitors" => Mode::VerifyMonitors,
         _ => {
-            eprintln!("Использование: overlay-spike [--block | --card | --monitors]");
+            eprintln!(
+                "Использование: overlay-spike [--block | --card | --monitors | --verify-monitors]"
+            );
             return ExitCode::FAILURE;
         }
     };
-    if cfg!(not(windows)) && matches!(mode, Mode::Card | Mode::Monitors) {
+    if cfg!(not(windows)) && matches!(mode, Mode::Card | Mode::Monitors | Mode::VerifyMonitors) {
         eprintln!("Этот режим пробы поддерживается только на Windows");
         return ExitCode::FAILURE;
     }
@@ -57,8 +61,8 @@ fn main() -> ExitCode {
 fn show_windows(app: &App, mode: Mode) -> Result<(), Box<dyn Error>> {
     start_exit_timer(app)?;
     #[cfg(windows)]
-    if matches!(mode, Mode::Monitors) {
-        return monitors::show(app);
+    if matches!(mode, Mode::Monitors | Mode::VerifyMonitors) {
+        return monitors::show(app, matches!(mode, Mode::VerifyMonitors));
     }
     show_overlay(app, !matches!(mode, Mode::Block))?;
     #[cfg(windows)]
