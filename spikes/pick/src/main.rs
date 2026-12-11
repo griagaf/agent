@@ -1,4 +1,5 @@
 mod api;
+mod batch;
 mod cases;
 mod report;
 
@@ -6,12 +7,13 @@ use std::{
     collections::HashSet,
     env,
     process::ExitCode,
+    thread,
     time::{Duration, Instant},
 };
 
 use reqwest::{Url, blocking::Client, redirect::Policy};
 
-const TRIALS: usize = 50;
+use batch::{Batch, TRIALS};
 
 fn main() -> ExitCode {
     match run() {
@@ -34,6 +36,7 @@ fn run() -> Result<(), String> {
         return Err("Передайте два или три разных идентификатора моделей.".into());
     }
     let endpoint = endpoint()?;
+    let batch = Batch::from_env()?;
     let key = env::var("PICK_API_KEY").ok().filter(|key| !key.is_empty());
     let client = Client::builder()
         .redirect(Policy::none())
@@ -45,12 +48,18 @@ fn run() -> Result<(), String> {
     println!(
         "model\ttrial\texpected\tanswer\tstatus\tlatency_ms\tprompt_tokens\tcompletion_tokens"
     );
-    for trial in 0..TRIALS {
+    let complete = batch.trials.len() == TRIALS;
+    let mut previous_start: Option<Instant> = None;
+    for trial in batch.trials {
         let (prompt, expected) = cases::trial(trial);
         for offset in 0..models.len() {
             let index = (trial + offset) % models.len();
             let model = &models[index];
+            if let Some(previous_start) = previous_start {
+                thread::sleep(batch.interval.saturating_sub(previous_start.elapsed()));
+            }
             let start = Instant::now();
+            previous_start = Some(start);
             let result = api::pick(&client, &endpoint, key.as_deref(), model, &prompt);
             stats[index].record(
                 model,
@@ -62,9 +71,16 @@ fn run() -> Result<(), String> {
         }
     }
 
+    if !complete {
+        return Ok(());
+    }
+    choose_model(&models, &mut stats)
+}
+
+fn choose_model(models: &[String], stats: &mut [report::Stats]) -> Result<(), String> {
     let scores: Vec<_> = stats
         .iter_mut()
-        .zip(&models)
+        .zip(models)
         .map(|(stats, model)| stats.summarize(model).map(|score| (score, model)))
         .collect();
     let scores: Option<Vec<_>> = scores.into_iter().collect();
@@ -72,10 +88,11 @@ fn run() -> Result<(), String> {
         return Err("Выбор модели требует полных замеров по всем моделям.".into());
     };
     scores.sort_unstable();
-    if scores[0].0.0 == TRIALS || scores[0].0 == scores[1].0 {
+    let ((misses, _, _), winner) = scores[0];
+    if misses == TRIALS || scores[0].0 == scores[1].0 {
         return Err("Замеры не выделили модель для лёгкого слота.".into());
     }
-    eprintln!("Модель для лёгкого слота: {}", scores[0].1);
+    eprintln!("Модель для лёгкого слота: {winner}");
     Ok(())
 }
 
