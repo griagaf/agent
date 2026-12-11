@@ -1,7 +1,11 @@
 //! Проба прозрачного оверлея и карточки подсказки.
 
 #[cfg(windows)]
+mod affinity;
+#[cfg(windows)]
 mod card;
+#[cfg(windows)]
+mod monitors;
 
 use std::{env, error::Error, io, process::ExitCode, thread, time::Duration};
 use tauri::{App, WebviewUrl, WebviewWindowBuilder};
@@ -12,6 +16,8 @@ enum Mode {
     Overlay,
     Block,
     Card,
+    Monitors,
+    VerifyMonitors,
 }
 
 fn main() -> ExitCode {
@@ -20,13 +26,17 @@ fn main() -> ExitCode {
         (None, None) => Mode::Overlay,
         (Some(flag), None) if flag == "--block" => Mode::Block,
         (Some(flag), None) if flag == "--card" => Mode::Card,
+        (Some(flag), None) if flag == "--monitors" => Mode::Monitors,
+        (Some(flag), None) if flag == "--verify-monitors" => Mode::VerifyMonitors,
         _ => {
-            eprintln!("Использование: overlay-spike [--block | --card]");
+            eprintln!(
+                "Использование: overlay-spike [--block | --card | --monitors | --verify-monitors]"
+            );
             return ExitCode::FAILURE;
         }
     };
-    if cfg!(not(windows)) && matches!(mode, Mode::Card) {
-        eprintln!("Режим --card поддерживается только на Windows");
+    if cfg!(not(windows)) && matches!(mode, Mode::Card | Mode::Monitors | Mode::VerifyMonitors) {
+        eprintln!("Этот режим пробы поддерживается только на Windows");
         return ExitCode::FAILURE;
     }
 
@@ -50,6 +60,10 @@ fn main() -> ExitCode {
 
 fn show_windows(app: &App, mode: Mode) -> Result<(), Box<dyn Error>> {
     start_exit_timer(app)?;
+    #[cfg(windows)]
+    if matches!(mode, Mode::Monitors | Mode::VerifyMonitors) {
+        return monitors::show(app, matches!(mode, Mode::VerifyMonitors));
+    }
     show_overlay(app, !matches!(mode, Mode::Block))?;
     #[cfg(windows)]
     if matches!(mode, Mode::Card) {
@@ -71,7 +85,16 @@ fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
     let monitor = app
         .primary_monitor()?
         .ok_or_else(|| io::Error::other("основной монитор недоступен"))?;
-    let window = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::App("index.html".into()))
+    let window = build_overlay(app, "overlay", "index.html")?;
+    window.set_position(*monitor.position())?;
+    window.set_size(*monitor.size())?;
+    window.set_ignore_cursor_events(ignore_cursor)?;
+    window.show()?;
+    Ok(())
+}
+
+fn build_overlay(app: &App, label: &str, page: &str) -> tauri::Result<tauri::WebviewWindow> {
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .title("Overlay Spike")
         .decorations(false)
         .shadow(false)
@@ -82,12 +105,5 @@ fn show_overlay(app: &App, ignore_cursor: bool) -> Result<(), Box<dyn Error>> {
         .focused(false)
         .focusable(false)
         .visible(false)
-        .build()?;
-
-    window.set_position(*monitor.position())?;
-    window.set_size(*monitor.size())?;
-    window.set_ignore_cursor_events(ignore_cursor)?;
-
-    window.show()?;
-    Ok(())
+        .build()
 }

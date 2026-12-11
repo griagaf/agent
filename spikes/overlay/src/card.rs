@@ -10,7 +10,11 @@ use windows_sys::Win32::{
 };
 
 pub(super) fn show(app: &App) -> Result<(), Box<dyn Error>> {
-    let window = WebviewWindowBuilder::new(app, "card", WebviewUrl::App("card.html".into()))
+    show_without_activation(&build(app)?)
+}
+
+pub(super) fn build(app: &App) -> tauri::Result<WebviewWindow> {
+    WebviewWindowBuilder::new(app, "card", WebviewUrl::App("card.html".into()))
         .title("Overlay Focus Card")
         .position(48.0, 100.0)
         .inner_size(300.0, 124.0)
@@ -20,12 +24,10 @@ pub(super) fn show(app: &App) -> Result<(), Box<dyn Error>> {
         .skip_taskbar(true)
         .focused(false)
         .visible(false)
-        .build()?;
-    show_without_activation(&window)?;
-    Ok(())
+        .build()
 }
 
-fn show_without_activation(window: &WebviewWindow) -> Result<(), Box<dyn Error>> {
+pub(super) fn show_without_activation(window: &WebviewWindow) -> Result<(), Box<dyn Error>> {
     let hwnd = window.hwnd()?.0;
     // SAFETY: HWND принадлежит живому окну Tauri, setup работает на потоке окна.
     unsafe {
