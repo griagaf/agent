@@ -1,0 +1,51 @@
+model	trial	expected	answer	status	latency_ms	prompt_tokens	completion_tokens
+nvidia/nemotron-3.5-lightning:free	1	1		invalid_answer	2377	180	256
+meta/muse-ember-1.1:free	1	1		invalid_answer	1696	146	256
+meta/muse-ember-1.1:free	2	10		invalid_answer	1384	140	256
+nvidia/nemotron-3.5-lightning:free	2	10		invalid_answer	3063	181	256
+nvidia/nemotron-3.5-lightning:free	3	9		invalid_answer	1758	189	256
+meta/muse-ember-1.1:free	3	9		invalid_answer	1426	160	256
+meta/muse-ember-1.1:free	4	8	8	correct	3113	125	256
+nvidia/nemotron-3.5-lightning:free	4	8		invalid_answer	2648	153	256
+nvidia/nemotron-3.5-lightning:free	5	7		invalid_answer	2085	153	256
+meta/muse-ember-1.1:free	5	7		invalid_answer	1933	132	256
+meta/muse-ember-1.1:free	6	6		invalid_answer	1208	118	256
+nvidia/nemotron-3.5-lightning:free	6	6		invalid_answer	3403	146	256
+nvidia/nemotron-3.5-lightning:free	7	5		invalid_answer	2100	182	256
+meta/muse-ember-1.1:free	7	5		invalid_answer	1572	148	256
+meta/muse-ember-1.1:free	8	4		invalid_answer	1590	133	256
+nvidia/nemotron-3.5-lightning:free	8	4		invalid_answer	2926	164	256
+nvidia/nemotron-3.5-lightning:free	9	3		invalid_answer	2728	160	256
+meta/muse-ember-1.1:free	9	3	3	correct	1200	137	235
+meta/muse-ember-1.1:free	10	2		invalid_answer	1352	132	256
+nvidia/nemotron-3.5-lightning:free	10	2		invalid_answer	2369	163	256
+nvidia/nemotron-3.5-lightning:free	11	10		invalid_answer	2318	180	256
+meta/muse-ember-1.1:free	11	10		invalid_answer	1191	146	256
+meta/muse-ember-1.1:free	12	9		invalid_answer	2580	140	256
+nvidia/nemotron-3.5-lightning:free	12	9		invalid_answer	4302	181	256
+nvidia/nemotron-3.5-lightning:free	13	8		invalid_answer	2308	189	256
+meta/muse-ember-1.1:free	13	8		invalid_answer	1939	160	256
+meta/muse-ember-1.1:free	14	7		invalid_answer	2711	125	256
+nvidia/nemotron-3.5-lightning:free	14	7		invalid_answer	2604	153	256
+nvidia/nemotron-3.5-lightning:free	15	6		invalid_answer	1942	153	256
+meta/muse-ember-1.1:free	15	6	6	correct	3599	132	243
+meta/muse-ember-1.1:free	16	5	5	correct	1173	118	209
+nvidia/nemotron-3.5-lightning:free	16	5		invalid_answer	1932	146	256
+nvidia/nemotron-3.5-lightning:free	17	4		invalid_answer	3488	182	256
+meta/muse-ember-1.1:free	17	4		invalid_answer	3365	148	256
+meta/muse-ember-1.1:free	18	3		invalid_answer	1255	133	256
+nvidia/nemotron-3.5-lightning:free	18	3		invalid_answer	3325	164	256
+nvidia/nemotron-3.5-lightning:free	19	2		invalid_answer	2218	160	256
+meta/muse-ember-1.1:free	19	2	2	correct	2594	137	221
+meta/muse-ember-1.1:free	20	1		invalid_answer	1294	132	256
+nvidia/nemotron-3.5-lightning:free	20	1		invalid_answer	2042	163	256
+nvidia/nemotron-3.5-lightning:free	21	9		invalid_answer	1947	180	256
+meta/muse-ember-1.1:free	21	9	9	correct	1593	146	236
+meta/muse-ember-1.1:free	22	8		invalid_answer	2146	140	256
+nvidia/nemotron-3.5-lightning:free	22	8		invalid_answer	4322	181	256
+nvidia/nemotron-3.5-lightning:free	23	7		invalid_answer	1746	189	256
+meta/muse-ember-1.1:free	23	7		invalid_answer	1462	160	256
+meta/muse-ember-1.1:free	24	6	6	correct	2790	125	249
+nvidia/nemotron-3.5-lightning:free	24	6		invalid_answer	3804	153	256
+nvidia/nemotron-3.5-lightning:free	25	5		invalid_answer	2692	153	256
+meta/muse-ember-1.1:free	25	5	5	correct	1289	132	224
