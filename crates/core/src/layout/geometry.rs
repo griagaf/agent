@@ -48,6 +48,10 @@ impl Bounds {
         (0..2).all(|axis| size[axis] > 0 && size[axis] <= self.extent(axis))
     }
 
+    pub fn has_area(self) -> bool {
+        self.extent(0) > 0 && self.extent(1) > 0
+    }
+
     pub fn area(self) -> u64 {
         // Полосы, вмещающие карточку, ограничены размерами монитора (u32).
         (self.extent(0) as u64) * (self.extent(1) as u64)

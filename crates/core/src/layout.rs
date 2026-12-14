@@ -46,16 +46,21 @@ impl Point {
 pub struct Layout {
     /// Карточка шага.
     pub card: PxRect,
+    /// План, если для него нашёлся свободный угол.
+    pub plan: Option<PxRect>,
     /// Начало стрелки на карточке и конец на видимой границе цели.
     pub arrow: [Point; 2],
 }
 
 /// Размещает карточку на стороне с наибольшей свободной площадью.
 ///
+/// Если запрошен план, проверяет углы монитора сверху справа, сверху слева,
+/// снизу справа и снизу слева. План помещается в первый свободный угол.
+///
 /// При равной площади приоритет у правой, нижней, левой, верхней стороны.
 /// Возвращает `None`, если цель невидима, размеры недопустимы или карточка
 /// не помещается с зазорами по краю монитора и вокруг цели.
-pub fn place(monitor: PxRect, target: PxRect, card: Size) -> Option<Layout> {
+pub fn place(monitor: PxRect, target: PxRect, card: Size, plan: Option<Size>) -> Option<Layout> {
     let monitor = Bounds::from_rect(monitor);
     if monitor
         .end
@@ -66,7 +71,7 @@ pub fn place(monitor: PxRect, target: PxRect, card: Size) -> Option<Layout> {
     }
 
     let target = monitor.intersection(Bounds::from_rect(target));
-    if !target.fits([1, 1]) {
+    if !target.has_area() {
         return None;
     }
     let working_area = monitor.inset(EDGE_MARGIN);
@@ -81,8 +86,24 @@ pub fn place(monitor: PxRect, target: PxRect, card: Size) -> Option<Layout> {
     let card = side.place_card(strip, card_size, target);
     Some(Layout {
         card: card.rect()?,
+        plan: plan.and_then(|size| place_plan(working_area, size, protected_target, card)),
         arrow: side.arrow(card, target)?,
     })
+}
+
+fn place_plan(area: Bounds, size: Size, target: Bounds, card: Bounds) -> Option<PxRect> {
+    let size = size.axes();
+    if !area.fits(size) {
+        return None;
+    }
+
+    let [left, top] = area.start;
+    let [right, bottom] = std::array::from_fn(|axis| area.end[axis] - size[axis]);
+    [[right, top], [left, top], [right, bottom], [left, bottom]]
+        .into_iter()
+        .map(|origin| Bounds::with_size(origin, size))
+        .find(|plan| !plan.intersection(target).has_area() && !plan.intersection(card).has_area())
+        .and_then(Bounds::rect)
 }
 
 #[derive(Clone, Copy)]
