@@ -23,12 +23,39 @@ impl Size {
     }
 }
 
+/// Точка в физических пикселях виртуального рабочего стола.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Point {
+    /// Горизонтальная координата.
+    pub x: i32,
+    /// Вертикальная координата.
+    pub y: i32,
+}
+
+impl Point {
+    fn from_axes(axes: [i64; 2]) -> Option<Self> {
+        Some(Self {
+            x: axes[0].try_into().ok()?,
+            y: axes[1].try_into().ok()?,
+        })
+    }
+}
+
+/// Геометрия подсказки для видимой цели.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Layout {
+    /// Карточка шага.
+    pub card: PxRect,
+    /// Начало стрелки на карточке и конец на видимой границе цели.
+    pub arrow: [Point; 2],
+}
+
 /// Размещает карточку на стороне с наибольшей свободной площадью.
 ///
 /// При равной площади приоритет у правой, нижней, левой, верхней стороны.
 /// Возвращает `None`, если цель невидима, размеры недопустимы или карточка
 /// не помещается с зазорами по краю монитора и вокруг цели.
-pub fn place(monitor: PxRect, target: PxRect, card: Size) -> Option<PxRect> {
+pub fn place(monitor: PxRect, target: PxRect, card: Size) -> Option<Layout> {
     let monitor = Bounds::from_rect(monitor);
     if monitor
         .end
@@ -51,7 +78,11 @@ pub fn place(monitor: PxRect, target: PxRect, card: Size) -> Option<PxRect> {
         .map(|side| (side, side.free_strip(working_area, protected_target)))
         .filter(|(_, strip)| strip.fits(card_size))
         .max_by_key(|(_, strip)| strip.area())?;
-    side.place_card(strip, card_size, target).rect()
+    let card = side.place_card(strip, card_size, target);
+    Some(Layout {
+        card: card.rect()?,
+        arrow: side.arrow(card, target)?,
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -63,6 +94,21 @@ enum Side {
 }
 
 impl Side {
+    fn arrow(self, card: Bounds, target: Bounds) -> Option<[Point; 2]> {
+        let axis = self.axis();
+        let across = 1 - axis;
+        let mut from = card.start;
+        let mut to = target.start;
+        if self.precedes_target() {
+            from[axis] = card.end[axis];
+        } else {
+            to[axis] = target.end[axis];
+        }
+        to[across] = target.center(across);
+        from[across] = to[across].clamp(card.start[across], card.end[across]);
+        Some([Point::from_axes(from)?, Point::from_axes(to)?])
+    }
+
     fn axis(self) -> usize {
         usize::from(matches!(self, Self::Below | Self::Above))
     }
