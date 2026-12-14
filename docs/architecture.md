@@ -44,7 +44,27 @@ flowchart LR
 fn reduce(session: Session, event: Event) -> (Session, Vec<Effect>);
 ```
 
-События приходят от человека (запрос, кнопка на карточке), от восприятия (наблюдение экрана, щелчок), от модели (готовый план, ответ на вопрос) и от системы (таймер, сон, пропавшая связь). Поручения ядра адресованы адаптерам: снять экран, спросить модель, записать в журнал, показать состояние окнам.
+Типы находятся в `mentor_core::session::{state,event,effect}`. У вариантов `Session`,
+`Event` и `Effect` в JSON есть поле `type` со значением в `snake_case`.
+
+| Источник | События |
+|---|---|
+| Человек | `TaskRequested`, `CardButton`, `AnswerChosen`, `StopRequested`, `StopConfirmed` |
+| Восприятие | `Clicked`, `KeyPressed`, `ScreenSettled`, `Observed`, `ScreenCaptured` |
+| Модель | `PlanReady`, `MindReady`, `MindFailed` |
+| Система | `TimerElapsed`, `Sleeping`, `WokeUp`, `ConnectionLost`, `ConnectionRestored` |
+
+| Исполнитель | Поручения |
+|---|---|
+| Восприятие | `Observe`, `CaptureScreen`, `WatchInput` |
+| Модель | `AskMind` |
+| Движок | `Cancel`, `SetTimer`, `CancelTimer` |
+| Хранилище | `Journal` |
+| Окна | `Show` |
+
+`KeyPressed` сообщает о нажатии, `ScreenCaptured` — о готовности изображения. Набранный
+текст и пиксели не входят в эти события. `Journal` передаёт принятый план, позицию и,
+если действие было проверено, его исход. По `Show` движок публикует представление нового состояния.
 
 ```mermaid
 flowchart LR
