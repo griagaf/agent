@@ -8,9 +8,12 @@
 #![forbid(unsafe_code)]
 
 pub mod condition;
+pub mod text_match;
+
 pub mod grounding;
 pub mod layout;
 pub mod observation;
 pub mod outcome;
 pub mod plan;
 pub mod session;
+pub mod texts;
