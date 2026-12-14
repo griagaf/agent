@@ -13,3 +13,4 @@ pub mod observation;
 pub mod outcome;
 pub mod plan;
 pub mod session;
+pub mod texts;
