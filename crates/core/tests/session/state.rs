@@ -1,6 +1,6 @@
 use mentor_core::session::{
     RequestId,
-    state::{Progress, Session, WaitReason},
+    state::{Progress, Session, SuspendedActivity, WaitReason},
 };
 use mentor_core::{
     observation::Epoch,
@@ -40,23 +40,25 @@ fn session_serialization() {
     snapshot!(
         Session::Waiting {
             reason: WaitReason::Offline,
-            progress: Some(progress)
+            resume: Some(SuspendedActivity::Guiding { progress })
         },
-        r#"{"type":"waiting","reason":"offline","progress":{"plan":{"version":1,"task_title":"Загрузки","steps":[{"id":3,"title":"Открыть папку","actions":[]}]},"step":3,"action_index":0}}"#
+        r#"{"type":"waiting","reason":"offline","resume":{"type":"guiding","progress":{"plan":{"version":1,"task_title":"Загрузки","steps":[{"id":3,"title":"Открыть папку","actions":[]}]},"step":3,"action_index":0}}}"#
     );
     snapshot!(
         Session::Waiting {
             reason: WaitReason::Sleeping,
-            progress: None
+            resume: None
         },
-        r#"{"type":"waiting","reason":"sleeping","progress":null}"#
+        r#"{"type":"waiting","reason":"sleeping","resume":null}"#
     );
     snapshot!(
         Session::Waiting {
             reason: WaitReason::ModelBusy,
-            progress: None
+            resume: Some(SuspendedActivity::Planning {
+                task: "Открыть загрузки".into()
+            })
         },
-        r#"{"type":"waiting","reason":"model_busy","progress":null}"#
+        r#"{"type":"waiting","reason":"model_busy","resume":{"type":"planning","task":"Открыть загрузки"}}"#
     );
     snapshot!(Session::Finished, r#"{"type":"finished"}"#);
 }

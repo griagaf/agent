@@ -30,11 +30,27 @@ pub enum Session {
     Waiting {
         /// Причина ожидания.
         reason: WaitReason,
-        /// Место продолжения, если план уже принят.
-        progress: Option<Progress>,
+        /// Данные для продолжения, если ожидание прервало задачу.
+        resume: Option<SuspendedActivity>,
     },
     /// Задача выполнена.
     Finished,
+}
+
+/// Данные прерванной задачи для возобновления помощи.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum SuspendedActivity {
+    /// План ещё не принят.
+    Planning {
+        /// Исходный запрос для повторного планирования.
+        task: String,
+    },
+    /// План уже принят.
+    Guiding {
+        /// Позиция для продолжения помощи.
+        progress: Progress,
+    },
 }
 
 /// Позиция человека в принятом плане.
