@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::observation::{Epoch, Observation};
 use crate::plan::PlanDraft;
-use crate::session::RequestId;
+use crate::session::mind::{MindFailure, MindReply};
+use crate::session::{RequestId, TimerId};
 
 /// Сообщение, которое движок передаёт в автомат сессии.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -72,6 +73,37 @@ pub enum Event {
         /// Черновик до назначения номеров пунктов.
         draft: PlanDraft,
     },
+    /// Получен ответ модели для принятого плана.
+    MindReady {
+        /// Запрос к модели.
+        request_id: RequestId,
+        /// Снимок, на котором основан ответ.
+        epoch: Epoch,
+        /// Данные от модели.
+        reply: MindReply,
+    },
+    /// Запрос к модели завершился сбоем.
+    MindFailed {
+        /// Запрос к модели.
+        request_id: RequestId,
+        /// Снимок, на котором основан запрос.
+        epoch: Epoch,
+        /// Причина сбоя.
+        error: MindFailure,
+    },
+    /// Истекла задержка таймера.
+    TimerElapsed {
+        /// Сработавший таймер.
+        timer_id: TimerId,
+    },
+    /// Компьютер переходит в сон.
+    Sleeping,
+    /// Компьютер проснулся.
+    WokeUp,
+    /// Связь пропала.
+    ConnectionLost,
+    /// Связь восстановилась.
+    ConnectionRestored,
 }
 
 /// Кнопка на карточке подсказки.
