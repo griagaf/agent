@@ -9,6 +9,7 @@
 
 pub mod condition;
 pub mod grounding;
+pub mod layout;
 pub mod observation;
 pub mod outcome;
 pub mod plan;
