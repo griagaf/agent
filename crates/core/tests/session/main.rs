@@ -17,5 +17,6 @@ macro_rules! snapshot {
     };
 }
 
+mod event;
 mod mind;
 mod state;
