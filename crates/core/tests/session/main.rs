@@ -18,5 +18,6 @@ macro_rules! snapshot {
 }
 
 mod event;
+mod event_external;
 mod mind;
 mod state;
