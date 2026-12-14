@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod mind;
 pub mod state;
 
 /// Номер запроса к адаптеру. Связывает поручение, ответ и отмену.
