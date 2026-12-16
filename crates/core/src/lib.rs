@@ -18,3 +18,4 @@ pub mod outcome;
 pub mod plan;
 pub mod session;
 pub mod texts;
+pub mod view;

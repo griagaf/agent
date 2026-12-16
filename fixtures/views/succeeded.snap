@@ -1,0 +1,6 @@
+---
+source: crates/core/tests/view/main.rs
+expression: "serde_json::to_vec_pretty(&view).unwrap()"
+extension: json
+snapshot_kind: binary
+---
