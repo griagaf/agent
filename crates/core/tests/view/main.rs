@@ -18,3 +18,5 @@ fn task_status_preserves_version_and_message() {
     snapshot("succeeded.json", View::succeeded(4));
     snapshot("done.json", View::done(7));
 }
+
+mod step;
