@@ -14,4 +14,7 @@ fn snapshot(name: &str, view: View) {
 #[test]
 fn task_status_preserves_version_and_message() {
     snapshot("waiting.json", View::waiting(1));
+    snapshot("offline.json", View::offline(3));
+    snapshot("succeeded.json", View::succeeded(4));
+    snapshot("done.json", View::done(7));
 }
