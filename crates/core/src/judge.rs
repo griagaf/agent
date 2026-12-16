@@ -151,7 +151,26 @@ fn address_bar(screen: &Observation) -> Option<&Element> {
             )
     });
     let bar = bars.next()?;
-    bars.next().is_none().then_some(bar)
+    if bars.next().is_some() {
+        return None;
+    }
+    // У страницы может быть своё поле с таким же именем.
+    let elements: std::collections::HashMap<_, _> =
+        screen.elements.iter().map(|e| (e.id, e)).collect();
+    if elements.len() != screen.elements.len() {
+        return None;
+    }
+    let mut current = bar;
+    for _ in 0..elements.len() {
+        let Some(parent) = current.parent else {
+            return Some(bar);
+        };
+        current = elements.get(&parent)?;
+        if current.window != bar.window || current.role == Role::Document {
+            return None;
+        }
+    }
+    None
 }
 
 fn verdict(result: Option<bool>) -> Verdict {
