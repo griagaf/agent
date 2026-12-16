@@ -1,6 +1,6 @@
 use mentor_core::{
     condition::Condition,
-    plan::{Action, ActionKind, CardText, Certainty, Plan, PlanStep, StepId},
+    plan::{Action, ActionKind, CardText, Certainty, Plan, PlanStep, StepId, TextToType},
     session::state::Progress,
     view::{StepContext, View},
 };
@@ -54,4 +54,22 @@ fn missing_position_has_no_card() {
     assert!(View::step(2, &current, context).is_none());
     current.plan.steps.clear();
     assert!(View::step(2, &current, context).is_none());
+}
+
+#[test]
+fn current_action_without_highlight_keeps_plan_and_buttons() {
+    let mut current = progress();
+    current.step = StepId(11);
+    current.action_index = 1;
+    let mut entry = action();
+    entry.kind = ActionKind::TypeText {
+        text: TextToType::Exact("Молоко".into()),
+    };
+    entry.card.title = "Введите «Молоко»".into();
+    entry.card.body = "В пустой строке.".into();
+    current.plan.steps[1].actions = vec![action(), entry];
+    super::snapshot(
+        "entry.json",
+        View::step(5, &current, StepContext::default()).unwrap(),
+    );
 }
