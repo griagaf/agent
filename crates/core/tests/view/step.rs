@@ -1,8 +1,10 @@
 use mentor_core::{
     condition::Condition,
+    layout::{self, Size},
+    observation::PxRect,
     plan::{Action, ActionKind, CardText, Certainty, Plan, PlanStep, StepId, TextToType},
     session::state::Progress,
-    view::{StepContext, View},
+    view::{Highlight, StepContext, View},
 };
 
 fn progress() -> Progress {
@@ -72,4 +74,20 @@ fn current_action_without_highlight_keeps_plan_and_buttons() {
         "entry.json",
         View::step(5, &current, StepContext::default()).unwrap(),
     );
+}
+
+#[test]
+fn highlighted_card_includes_physical_geometry() {
+    let mut current = progress();
+    current.plan.steps[0].actions.push(action());
+    let rect = |x, y, w, h| PxRect { x, y, w, h };
+    let size = |width, height| Size { width, height };
+    let monitor = rect(-800, 0, 800, 600);
+    let target = rect(-720, 200, 20, 20);
+    let layout = layout::place(monitor, target, size(280, 140), Some(size(180, 100))).unwrap();
+    let context = StepContext {
+        location: "слева от слова «Хлеб»",
+        highlight: Some(Highlight::new(target, layout)),
+    };
+    super::snapshot("step.json", View::step(2, &current, context).unwrap());
 }
