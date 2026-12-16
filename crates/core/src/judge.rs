@@ -35,13 +35,47 @@ fn empty(screen: &Observation) -> bool {
 }
 
 impl Judge<'_> {
-    /// Проверяет условие по данным действия.
+    /// Обходит вложенные группы без рекурсии. Пустая группа не подтверждает успех.
     #[must_use]
-    pub fn check(&self, condition: &Condition) -> Verdict {
+    pub fn check(&self, mut condition: &Condition) -> Verdict {
         if empty(self.after) {
             return Unknown;
         }
-        verdict(self.leaf(condition))
+        let mut stack = Vec::new();
+        loop {
+            let mut result = match condition {
+                Condition::All { of } | Condition::Any { of } => {
+                    if let Some((first, rest)) = of.split_first() {
+                        let neutral = if matches!(condition, Condition::All { .. }) {
+                            Met
+                        } else {
+                            NotYet
+                        };
+                        stack.push((rest, neutral, neutral));
+                        condition = first;
+                        continue;
+                    }
+                    Unknown
+                }
+                _ => verdict(self.leaf(condition)),
+            };
+            loop {
+                let Some((rest, neutral, partial)) = stack.pop() else {
+                    return result;
+                };
+                if result != neutral && result != Unknown {
+                    continue;
+                }
+                if result == neutral {
+                    result = partial;
+                }
+                if let Some((next, rest)) = rest.split_first() {
+                    stack.push((rest, neutral, result));
+                    condition = next;
+                    break;
+                }
+            }
+        }
     }
 
     fn leaf(&self, condition: &Condition) -> Option<bool> {
