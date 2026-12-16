@@ -11,15 +11,29 @@ pub(super) enum Lookup<'a> {
     Unknown,
 }
 
-impl Lookup<'_> {
-    pub(super) fn present(self) -> Option<bool> {
-        match self {
-            Self::Found(_) => Some(true),
-            Self::Missing => Some(false),
-            Self::Unknown => None,
-        }
+pub(super) fn appeared(
+    target: &TargetSpec,
+    before: &Observation,
+    after: &Observation,
+) -> Option<bool> {
+    let element = match (find(target, before), find(target, after)) {
+        (Lookup::Unknown, _) | (_, Lookup::Unknown) => return None,
+        (Lookup::Missing, Lookup::Found(element)) => element,
+        _ => return Some(false),
+    };
+    // У фонового окна в снимке может не быть дерева даже при наличии доступа.
+    let window = after.windows.get(usize::from(element.window))?;
+    if before
+        .windows
+        .iter()
+        .any(|w| !w.foreground && w.app == window.app && w.title == window.title)
+    {
+        return None;
     }
+    Some(true)
+}
 
+impl Lookup<'_> {
     pub(super) fn check(self, test: impl FnOnce(&Element) -> Option<bool>) -> Option<bool> {
         match self {
             Self::Found(element) => test(element),

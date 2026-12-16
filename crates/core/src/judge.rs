@@ -108,10 +108,11 @@ impl Judge<'_> {
                 if empty(self.before) {
                     return None;
                 }
-                let appears = matches!(condition, ElementAppeared { .. });
-                let before = element::find(target, self.before).present()?;
-                let after = element::find(target, self.after).present()?;
-                Some(before != appears && after == appears)
+                if matches!(condition, ElementAppeared { .. }) {
+                    element::appeared(target, self.before, self.after)
+                } else {
+                    element::appeared(target, self.after, self.before)
+                }
             }
             FocusIn { target } => element::find(target, self.after).check(|e| Some(e.focused)),
             Visible { target } => {
