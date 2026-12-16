@@ -2,9 +2,12 @@
 
 use mentor_core::{
     condition::{Condition::*, TextMatch, Verdict::*},
-    judge::judge,
-    observation::{AppId, Observation},
+    judge::{Judge, judge},
+    observation::{AppId, Observation, TreeQuality},
+    plan::TargetSpec,
 };
+
+mod groups;
 
 fn screen() -> Observation {
     let mut screen: Observation = serde_json::from_str(include_str!(
@@ -15,6 +18,10 @@ fn screen() -> Observation {
     screen.elements.truncate(2);
     screen.elements[1].name = "Ёлка".into();
     screen
+}
+
+fn target() -> TargetSpec {
+    serde_json::from_str(r#"{"names":["елка"],"roles":["button"]}"#).unwrap()
 }
 
 #[test]
