@@ -10,6 +10,7 @@
 pub mod condition;
 pub mod text_match;
 
+pub mod fast;
 pub mod grounding;
 pub mod layout;
 pub mod observation;
