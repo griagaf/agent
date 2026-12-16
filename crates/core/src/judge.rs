@@ -4,11 +4,11 @@ mod element;
 
 use crate::{
     condition::{
-        Condition,
+        Condition, TextMatch,
         Verdict::{self, Met, NotYet, Unknown},
     },
     fast,
-    observation::{Observation, TreeQuality},
+    observation::{Element, Observation, Role, TreeQuality},
     text_match,
 };
 
@@ -121,9 +121,37 @@ impl Judge<'_> {
             Toggled { target, on } => {
                 element::find(target, self.after).check(|e| Some(e.toggled? == *on))
             }
-            _ => None,
+            ValueMatches { field, text } => {
+                element::find(field, self.after).check(|e| value_matches(e, text))
+            }
+            AddressMatches { text } => value_matches(address_bar(self.after)?, text),
+            Unclear { .. } | All { .. } | Any { .. } => None,
         }
     }
+}
+
+fn value_matches(element: &Element, text: &TextMatch) -> Option<bool> {
+    if element.password {
+        return None;
+    }
+    Some(text_match::matches(text, element.value.as_deref()?))
+}
+
+fn address_bar(screen: &Observation) -> Option<&Element> {
+    let mut bars = screen.elements.iter().filter(|e| {
+        e.role == Role::Edit
+            && fast::visible(e)
+            && screen
+                .windows
+                .get(usize::from(e.window))
+                .is_some_and(|w| w.foreground && !w.unreadable)
+            && matches!(
+                text_match::normalize(&e.name).as_str(),
+                "адресная строка" | "address and search bar" | "address bar"
+            )
+    });
+    let bar = bars.next()?;
+    bars.next().is_none().then_some(bar)
 }
 
 fn verdict(result: Option<bool>) -> Verdict {
