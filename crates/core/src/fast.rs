@@ -18,30 +18,50 @@ struct Ranking<'a> {
     scored: Vec<(u8, &'a Element)>,
 }
 
-fn in_scope(scope: &Scope, window: &WindowInfo) -> bool {
-    !window.unreadable
-        && scope.app.as_ref().is_none_or(|app| app == &window.app)
+pub(crate) fn in_scope(scope: &Scope, window: &WindowInfo) -> bool {
+    scope.app.as_ref().is_none_or(|app| app == &window.app)
         && scope
             .window
             .as_ref()
             .is_none_or(|rule| text_match::matches(rule, &window.title))
 }
 
-fn rank<'a>(target: &TargetSpec, observation: &'a Observation) -> Ranking<'a> {
-    let names: Vec<_> = target
+pub(crate) fn names(target: &TargetSpec) -> Vec<String> {
+    target
         .names
         .iter()
         .map(|name| text_match::normalize(name))
         .filter(|name| !name.is_empty())
-        .collect();
+        .collect()
+}
+
+pub(crate) fn location_score<'a>(
+    target: &TargetSpec,
+    observation: &'a Observation,
+) -> impl Fn(&Element, &WindowInfo) -> u8 + use<'a> {
     let labels = neighbors(target, observation);
+    let region = target.region;
+    move |element, window| {
+        let in_area = region.is_some_and(|region| in_region(region, element.rect, window.rect));
+        let near = labels.iter().any(|label| adjacent(element, label));
+        u8::from(in_area) + u8::from(near)
+    }
+}
+
+fn rank<'a>(target: &TargetSpec, observation: &'a Observation) -> Ranking<'a> {
+    let names = names(target);
+    let location = location_score(target, observation);
     let mut exact = Vec::new();
     let mut scored = Vec::new();
     for element in &observation.elements {
         let Some(window) = observation.windows.get(usize::from(element.window)) else {
             continue;
         };
-        if !element.enabled || !visible(element) || !in_scope(&target.scope, window) {
+        if !element.enabled
+            || !visible(element)
+            || window.unreadable
+            || !in_scope(&target.scope, window)
+        {
             continue;
         }
         let name = text_match::normalize(&element.name);
@@ -56,12 +76,7 @@ fn rank<'a>(target: &TargetSpec, observation: &'a Observation) -> Ranking<'a> {
         if name_score == 4 && (target.roles.is_empty() || role_matches) {
             exact.push(element);
         }
-        let region_matches = target
-            .region
-            .is_some_and(|region| in_region(region, element.rect, window.rect));
-        let near = labels.iter().any(|label| adjacent(element, label));
-        let score =
-            name_score + 2 * u8::from(role_matches) + u8::from(region_matches) + u8::from(near);
+        let score = name_score + 2 * u8::from(role_matches) + location(element, window);
         if score >= 4 {
             scored.push((score, element));
         }
@@ -97,7 +112,7 @@ fn choose(epoch: crate::observation::Epoch, ranking: Ranking<'_>) -> Grounding {
     found(element, GroundedBy::Scored)
 }
 
-fn visible(element: &Element) -> bool {
+pub(crate) fn visible(element: &Element) -> bool {
     !element.offscreen && element.rect.w > 0 && element.rect.h > 0
 }
 
