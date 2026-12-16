@@ -1,10 +1,16 @@
-use mentor_core::{
+//! Локальный поиск цели на снимке экрана.
+
+use crate::{
     condition::TextMatch,
-    observation::{ElementRef, Observation, PxRect},
+    grounding::{Candidate, GroundedBy, Grounding},
+    observation::{Element, Observation, PxRect},
     plan::{Region, TargetSpec},
 };
 
-pub(super) fn find(target: &TargetSpec, observation: &Observation) -> Option<(u8, ElementRef)> {
+/// Ищет сначала точное совпадение, затем единственного лидера по баллам.
+#[must_use]
+pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
+    let epoch = observation.epoch;
     let names: Vec<_> = target
         .names
         .iter()
@@ -14,7 +20,9 @@ pub(super) fn find(target: &TargetSpec, observation: &Observation) -> Option<(u8
     let mut exact = Vec::new();
     let mut scored = Vec::new();
     for element in &observation.elements {
-        let window = &observation.windows[usize::from(element.window)];
+        let Some(window) = observation.windows.get(usize::from(element.window)) else {
+            continue;
+        };
         if !element.enabled
             || element.offscreen
             || window.unreadable
@@ -43,25 +51,40 @@ pub(super) fn find(target: &TargetSpec, observation: &Observation) -> Option<(u8
         };
         let role_matches = target.roles.contains(&element.role);
         if name_score == 4 && (target.roles.is_empty() || role_matches) {
-            exact.push(element.id);
+            exact.push(element);
         }
         let region_matches = target
             .region
             .is_some_and(|region| in_region(region, element.rect, window.rect));
         let score = name_score + 2 * u8::from(role_matches) + u8::from(region_matches);
         if score >= 4 {
-            scored.push((score, element.id));
+            scored.push((score, element));
         }
     }
-    if let [id] = exact.as_slice() {
-        return Some((2, *id));
+    let found = |element: &Element, by| Grounding::Found {
+        element: element.id,
+        rect: element.rect,
+        by,
+        epoch,
+    };
+    if let [element] = exact.as_slice() {
+        return found(element, GroundedBy::ExactMatch);
     }
-    scored.sort_unstable_by_key(|&(score, _)| std::cmp::Reverse(score));
-    let &(best_score, id) = scored.first()?;
-    if scored.get(1).is_some_and(|&(score, _)| score == best_score) {
-        return None;
+    let Some(&(best, element)) = scored.iter().max_by_key(|(score, _)| score) else {
+        return Grounding::NotFound { epoch };
+    };
+    let candidates: Vec<_> = scored
+        .into_iter()
+        .filter(|(score, _)| *score == best)
+        .map(|(score, item)| Candidate {
+            element: item.id,
+            score: f32::from(score),
+        })
+        .collect();
+    if candidates.len() > 1 {
+        return Grounding::Ambiguous { candidates, epoch };
     }
-    Some((3, id))
+    found(element, GroundedBy::Scored)
 }
 
 fn matches_title(rule: &TextMatch, title: &str) -> bool {

@@ -1,15 +1,14 @@
-//! Воспроизводимая проба S2-01 на сохранённых наблюдениях.
+//! Поиск целей на сохранённых наблюдениях.
 
 use std::{fs, path::Path};
 
 use mentor_core::{
+    fast,
+    grounding::{GroundedBy, Grounding},
     observation::{ElementRef, Observation},
     plan::TargetSpec,
 };
 use serde::Deserialize;
-
-#[path = "ladder/matcher.rs"]
-mod matcher;
 
 #[derive(Deserialize)]
 struct Case {
@@ -39,7 +38,32 @@ fn ladder_on_twenty_saved_targets() {
             assert!(observation.elements.iter().any(|element| element.id == id));
         }
         let expected = case.stage.map(|stage| (stage, case.element.unwrap()));
-        let actual = matcher::find(&case.target, &observation);
+        let actual = match fast::ground(&case.target, &observation) {
+            Grounding::Found {
+                element,
+                rect,
+                by,
+                epoch,
+            } => {
+                assert_eq!(epoch, observation.epoch);
+                assert!(
+                    observation
+                        .elements
+                        .iter()
+                        .any(|e| e.id == element && e.rect == rect)
+                );
+                let stage = match by {
+                    GroundedBy::ExactMatch => 2,
+                    GroundedBy::Scored => 3,
+                    _ => panic!("unexpected stage {by:?}"),
+                };
+                Some((stage, element))
+            }
+            Grounding::Ambiguous { epoch, .. } | Grounding::NotFound { epoch } => {
+                assert_eq!(epoch, observation.epoch);
+                None
+            }
+        };
         let result = match actual {
             Some((2, id)) if Some(id) == case.element => {
                 outcomes[0] += 1;
@@ -66,6 +90,7 @@ fn ladder_on_twenty_saved_targets() {
 
     let [exact, scored, missing] = outcomes;
     let found = exact + scored;
+    assert!(found >= 15);
     println!("Ступень 2: {exact}. Ступень 3: {scored}. Не найдено: {missing}.");
     println!(
         "Найдено {found}/{}. Больше половины: {}.",
