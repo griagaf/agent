@@ -3,9 +3,10 @@
 use std::{fs, path::Path};
 
 use mentor_core::{
+    condition::TextMatch,
     fast,
     grounding::{GroundedBy, Grounding},
-    observation::{ElementRef, Observation},
+    observation::{ElementRef, Epoch, Observation},
     plan::TargetSpec,
 };
 use serde::Deserialize;
@@ -98,4 +99,35 @@ fn ladder_on_twenty_saved_targets() {
         found * 2 > cases.len()
     );
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}
+
+fn sample() -> (TargetSpec, Observation) {
+    let target = serde_json::from_str(r#"{"names":[" отчет.txt ", " " ]}"#).unwrap();
+    let mut observation: Observation = serde_json::from_str(include_str!(
+        "../../../fixtures/observations/explorer-files.json"
+    ))
+    .unwrap();
+    observation.elements.retain(|e| e.id == ElementRef(44));
+    observation.epoch = Epoch(17);
+    (target, observation)
+}
+
+#[test]
+fn normalizes_names_and_window_titles_and_skips_invalid_windows() {
+    let (mut target, mut observation) = sample();
+    target.scope.window = Some(TextMatch::Exact(" ОКНО   1 ".into()));
+    assert!(matches!(
+        fast::ground(&target, &observation),
+        Grounding::Found {
+            element: ElementRef(44),
+            by: GroundedBy::ExactMatch,
+            epoch: Epoch(17),
+            ..
+        }
+    ));
+    let missing = Grounding::NotFound { epoch: Epoch(17) };
+    observation.windows[0].unreadable = true;
+    assert_eq!(fast::ground(&target, &observation), missing);
+    observation.windows.clear();
+    assert_eq!(fast::ground(&target, &observation), missing);
 }

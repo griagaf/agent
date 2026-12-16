@@ -1,10 +1,10 @@
 //! Локальный поиск цели на снимке экрана.
 
 use crate::{
-    condition::TextMatch,
     grounding::{Candidate, GroundedBy, Grounding},
     observation::{Element, Observation, PxRect},
     plan::{Region, TargetSpec},
+    text_match,
 };
 
 /// Ищет сначала точное совпадение, затем единственного лидера по баллам.
@@ -14,7 +14,7 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
     let names: Vec<_> = target
         .names
         .iter()
-        .map(|name| name.trim().to_lowercase())
+        .map(|name| text_match::normalize(name))
         .filter(|name| !name.is_empty())
         .collect();
     let mut exact = Vec::new();
@@ -37,11 +37,11 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
                 .scope
                 .window
                 .as_ref()
-                .is_some_and(|rule| !matches_title(rule, &window.title))
+                .is_some_and(|rule| !text_match::matches(rule, &window.title))
         {
             continue;
         }
-        let name = element.name.trim().to_lowercase();
+        let name = text_match::normalize(&element.name);
         let name_score = if names.contains(&name) {
             4
         } else if names.iter().any(|variant| name.contains(variant)) {
@@ -85,15 +85,6 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
         return Grounding::Ambiguous { candidates, epoch };
     }
     found(element, GroundedBy::Scored)
-}
-
-fn matches_title(rule: &TextMatch, title: &str) -> bool {
-    match rule {
-        TextMatch::Exact(value) => title == value,
-        TextMatch::Contains(value) => title.contains(value),
-        TextMatch::StartsWith(value) => title.starts_with(value),
-        TextMatch::AnyOf(values) => values.iter().any(|value| title == value),
-    }
 }
 
 fn in_region(region: Region, element: PxRect, window: PxRect) -> bool {
