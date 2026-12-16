@@ -131,3 +131,44 @@ fn normalizes_names_and_window_titles_and_skips_invalid_windows() {
     observation.windows.clear();
     assert_eq!(fast::ground(&target, &observation), missing);
 }
+
+#[test]
+fn visible_neighbor_breaks_a_tie_only_within_the_same_window() {
+    let (mut target, mut observation) = sample();
+    target.near = Some(" метка ".into());
+    let mut other = observation.elements[0].clone();
+    other.id = ElementRef(45);
+    other.rect.y += 500;
+    observation.elements.push(other);
+    let mut label = observation.elements[0].clone();
+    label.id = ElementRef(46);
+    label.name = "Метка".into();
+    label.rect.y += 2 * label.rect.h as i32;
+    observation.elements.push(label);
+    assert!(matches!(
+        fast::ground(&target, &observation),
+        Grounding::Found {
+            element: ElementRef(44),
+            by: GroundedBy::Scored,
+            ..
+        }
+    ));
+    let tied = || Grounding::Ambiguous {
+        epoch: Epoch(17),
+        candidates: [44, 45]
+            .map(|id| mentor_core::grounding::Candidate {
+                element: ElementRef(id),
+                score: 4.0,
+            })
+            .into(),
+    };
+    observation.elements[2].rect.y += 1;
+    assert_eq!(fast::ground(&target, &observation), tied());
+    observation.elements[2].rect.y -= 1;
+    observation.elements[2].offscreen = true;
+    assert_eq!(fast::ground(&target, &observation), tied());
+    observation.elements[2].offscreen = false;
+    observation.windows.push(observation.windows[0].clone());
+    observation.elements[2].window = 1;
+    assert_eq!(fast::ground(&target, &observation), tied());
+}

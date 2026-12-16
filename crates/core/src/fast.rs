@@ -17,6 +17,7 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
         .map(|name| text_match::normalize(name))
         .filter(|name| !name.is_empty())
         .collect();
+    let labels = neighbors(target, observation);
     let mut exact = Vec::new();
     let mut scored = Vec::new();
     for element in &observation.elements {
@@ -24,10 +25,8 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
             continue;
         };
         if !element.enabled
-            || element.offscreen
+            || !visible(element)
             || window.unreadable
-            || element.rect.w == 0
-            || element.rect.h == 0
             || target
                 .scope
                 .app
@@ -56,7 +55,9 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
         let region_matches = target
             .region
             .is_some_and(|region| in_region(region, element.rect, window.rect));
-        let score = name_score + 2 * u8::from(role_matches) + u8::from(region_matches);
+        let near = labels.iter().any(|label| adjacent(element, label));
+        let score =
+            name_score + 2 * u8::from(role_matches) + u8::from(region_matches) + u8::from(near);
         if score >= 4 {
             scored.push((score, element));
         }
@@ -85,6 +86,39 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
         return Grounding::Ambiguous { candidates, epoch };
     }
     found(element, GroundedBy::Scored)
+}
+
+fn visible(element: &Element) -> bool {
+    !element.offscreen && element.rect.w > 0 && element.rect.h > 0
+}
+
+fn neighbors<'a>(target: &TargetSpec, observation: &'a Observation) -> Vec<&'a Element> {
+    let Some(name) = target
+        .near
+        .as_deref()
+        .map(text_match::normalize)
+        .filter(|s| !s.is_empty())
+    else {
+        return Vec::new();
+    };
+    observation
+        .elements
+        .iter()
+        .filter(|item| visible(item) && text_match::normalize(&item.name) == name)
+        .collect()
+}
+
+fn adjacent(element: &Element, label: &Element) -> bool {
+    if label.window != element.window || label.id == element.id {
+        return false;
+    }
+    let a = element.rect;
+    let b = label.rect;
+    let gap = i64::from(a.h.min(b.h));
+    let right = |r: PxRect| i64::from(r.x) + i64::from(r.w);
+    let bottom = |r: PxRect| i64::from(r.y) + i64::from(r.h);
+    i64::from(a.x.max(b.x)) <= right(a).min(right(b)) + gap
+        && i64::from(a.y.max(b.y)) <= bottom(a).min(bottom(b)) + gap
 }
 
 fn in_region(region: Region, element: PxRect, window: PxRect) -> bool {
