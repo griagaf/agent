@@ -2,15 +2,32 @@
 
 use crate::{
     grounding::{Candidate, GroundedBy, Grounding},
-    observation::{Element, Observation, PxRect},
-    plan::{Region, TargetSpec},
+    observation::{Element, Observation, PxRect, WindowInfo},
+    plan::{Region, Scope, TargetSpec},
     text_match,
 };
 
 /// Ищет сначала точное совпадение, затем единственного лидера по баллам.
 #[must_use]
 pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
-    let epoch = observation.epoch;
+    choose(observation.epoch, rank(target, observation))
+}
+
+struct Ranking<'a> {
+    exact: Vec<&'a Element>,
+    scored: Vec<(u8, &'a Element)>,
+}
+
+fn in_scope(scope: &Scope, window: &WindowInfo) -> bool {
+    !window.unreadable
+        && scope.app.as_ref().is_none_or(|app| app == &window.app)
+        && scope
+            .window
+            .as_ref()
+            .is_none_or(|rule| text_match::matches(rule, &window.title))
+}
+
+fn rank<'a>(target: &TargetSpec, observation: &'a Observation) -> Ranking<'a> {
     let names: Vec<_> = target
         .names
         .iter()
@@ -24,20 +41,7 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
         let Some(window) = observation.windows.get(usize::from(element.window)) else {
             continue;
         };
-        if !element.enabled
-            || !visible(element)
-            || window.unreadable
-            || target
-                .scope
-                .app
-                .as_ref()
-                .is_some_and(|app| app != &window.app)
-            || target
-                .scope
-                .window
-                .as_ref()
-                .is_some_and(|rule| !text_match::matches(rule, &window.title))
-        {
+        if !element.enabled || !visible(element) || !in_scope(&target.scope, window) {
             continue;
         }
         let name = text_match::normalize(&element.name);
@@ -62,6 +66,11 @@ pub fn ground(target: &TargetSpec, observation: &Observation) -> Grounding {
             scored.push((score, element));
         }
     }
+    Ranking { exact, scored }
+}
+
+fn choose(epoch: crate::observation::Epoch, ranking: Ranking<'_>) -> Grounding {
+    let Ranking { exact, scored } = ranking;
     let found = |element: &Element, by| Grounding::Found {
         element: element.id,
         rect: element.rect,
@@ -145,3 +154,6 @@ fn in_region(region: Region, element: PxRect, window: PxRect) -> bool {
         Region::BottomRight => bottom && right,
     }
 }
+
+#[cfg(test)]
+mod tests;
