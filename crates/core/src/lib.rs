@@ -12,6 +12,7 @@ pub mod text_match;
 
 pub mod fast;
 pub mod grounding;
+pub mod judge;
 pub mod layout;
 pub mod observation;
 pub mod outcome;
