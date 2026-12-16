@@ -7,6 +7,7 @@ use mentor_core::{
     plan::TargetSpec,
 };
 
+mod boundaries;
 mod elements;
 mod groups;
 
