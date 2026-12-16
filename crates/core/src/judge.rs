@@ -1,10 +1,13 @@
 //! Локальная проверка условий действия.
 
+mod element;
+
 use crate::{
     condition::{
         Condition,
         Verdict::{self, Met, NotYet, Unknown},
     },
+    fast,
     observation::{Observation, TreeQuality},
     text_match,
 };
@@ -101,6 +104,23 @@ impl Judge<'_> {
                     .any(|w| w.foreground && w.app == *app),
             ),
             Answered => self.answer.map(|_| true),
+            ElementAppeared { target } | ElementGone { target } => {
+                if empty(self.before) {
+                    return None;
+                }
+                let appears = matches!(condition, ElementAppeared { .. });
+                let before = element::find(target, self.before).present()?;
+                let after = element::find(target, self.after).present()?;
+                Some(before != appears && after == appears)
+            }
+            FocusIn { target } => element::find(target, self.after).check(|e| Some(e.focused)),
+            Visible { target } => {
+                element::find(target, self.after).check(|e| Some(fast::visible(e)))
+            }
+            Selected { target } => element::find(target, self.after).check(|e| Some(e.selected)),
+            Toggled { target, on } => {
+                element::find(target, self.after).check(|e| Some(e.toggled? == *on))
+            }
             _ => None,
         }
     }
